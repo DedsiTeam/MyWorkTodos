@@ -37,6 +37,10 @@ Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加任务："; Flags: unchecked
 Name: "autostart";   Description: "开机自动启动（在系统托盘中运行）"; GroupDescription: "附加任务："; Flags: unchecked
 
+[InstallDelete]
+; 覆盖安装前先清掉旧版本残留的文件，避免升级后留下无用文件（用户数据在 %AppData%，不受影响）
+Type: filesandordirs; Name: "{app}\*"
+
 [Files]
 Source: "..\dist\MyWorkTodos\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 

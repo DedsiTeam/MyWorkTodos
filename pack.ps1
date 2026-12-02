@@ -38,6 +38,12 @@ Step '编译并发布（Release / win-x64 / 自包含，目标机器无需安装
 & dotnet publish MyWorkTodos.csproj -c Release -r win-x64 --self-contained true -nologo -o $outDir
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish 失败（退出码 $LASTEXITCODE）" }
 
+# 只保留中文 / 英文的界面资源，删除其余语言文件夹以减小体积
+$keepLangs = @('zh-CN', 'zh-Hans', 'en-US', 'en')
+Get-ChildItem $outDir -Directory |
+    Where-Object { $_.Name -match '^[a-z]{2,3}-[A-Za-z0-9]+(-[A-Za-z0-9]+)?$' -and $keepLangs -notcontains $_.Name } |
+    ForEach-Object { Remove-Item $_.FullName -Recurse -Force }
+
 # 调试符号对使用者没有用，删掉以减小体积
 Get-ChildItem $outDir -Filter *.pdb -File | Remove-Item -Force
 
