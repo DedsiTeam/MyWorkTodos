@@ -2,6 +2,8 @@
 
 一个 Windows 原生的待办事项应用，使用 **WinUI 3** 开发，支持富文本与图片内容，并内置可开关的**本机 MCP 服务**，让 Codex、Antigravity、Grok Build 等 AI 应用可以直接读写你的待办。
 
+![界面截图](docs/screenshot.png)
+
 ## 功能
 
 - **待办管理**：新建、编辑、完成、删除（删除需二次确认，确认后物理删除）。
