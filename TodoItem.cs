@@ -117,6 +117,23 @@ public class TodoItem : INotifyPropertyChanged
 
     public int ImageCount => _imageCount ??= RtfImages.Count(_content);
 
+    private bool _isSelected;
+    private bool _isPointerOver;
+
+    /// <summary>列表中是否为当前选中卡片。</summary>
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => Set(ref _isSelected, value);
+    }
+
+    /// <summary>指针是否悬停在卡片上。</summary>
+    public bool IsPointerOver
+    {
+        get => _isPointerOver;
+        set => Set(ref _isPointerOver, value);
+    }
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     private void Raise(string name) =>

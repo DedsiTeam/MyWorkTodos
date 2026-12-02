@@ -43,6 +43,35 @@ public static class Converters
 
     public static double DoneOpacity(bool done) => done ? 0.5 : 1.0;
 
+    public static Visibility DoneTagVisibility(bool done) =>
+        done ? Visibility.Visible : Visibility.Collapsed;
+
+    public static Visibility EditVisibility(bool done) =>
+        done ? Visibility.Collapsed : Visibility.Visible;
+
+    public static Brush DoneTagBrush() => new SolidColorBrush(Low);
+
+    public static Brush DoneTagTintBrush() => new SolidColorBrush(Color.FromArgb(40, Low.R, Low.G, Low.B));
+
+    public static string CreatedText(DateTime created) =>
+        "创建于 " + created.ToString("yyyy-MM-dd HH:mm");
+
+    /// <summary>按天分组时的标题：年月日。</summary>
+    public static string CreatedGroupHeader(DateTime created) =>
+        created.Date.ToString("yyyy年M月d日");
+
+    public static Brush CardBrush(bool selected, bool hovered)
+    {
+        var color = (selected, hovered) switch
+        {
+            (true, true) => Color.FromArgb(255, 231, 231, 248),
+            (true, false) => Color.FromArgb(255, 236, 236, 250),
+            (false, true) => Color.FromArgb(255, 248, 248, 253),
+            _ => Color.FromArgb(255, 255, 255, 255)
+        };
+        return new SolidColorBrush(color);
+    }
+
     public static string DueText(DateTime? due)
     {
         if (due is not { } d) return "";

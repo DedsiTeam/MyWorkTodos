@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 
@@ -16,8 +17,9 @@ public sealed partial class MainPage : Page
     private readonly McpServer _mcp;
     private readonly List<TodoItem> _items = new();
     private bool _updatingMcpSwitch;
+    private TodoItem? _selected;
 
-    public ObservableCollection<TodoItem> Visible { get; } = new();
+    public ObservableCollection<TodoGroup> Groups { get; } = new();
 
     public MainPage()
     {
@@ -44,17 +46,31 @@ public sealed partial class MainPage : Page
 
     private void OnListSizeChanged(object sender, SizeChangedEventArgs e) => UpdateGridColumns();
 
+    private void OnGroupListLoaded(object sender, RoutedEventArgs e) => UpdateGridColumns();
+
     /// <summary>按可用宽度计算列数，并把剩余宽度平均分给各列，使卡片铺满一行。</summary>
     private void UpdateGridColumns()
     {
-        if (TodoList.ItemsPanelRoot is not ItemsWrapGrid panel) return;
-
-        // 减去滚动条宽度；ListView 自身左右各有 -6 的外边距补偿，已包含在 ActualWidth 内
-        var usable = TodoList.ActualWidth - 20;
+        var usable = TodoScroll.ViewportWidth;
+        if (usable <= 0) usable = TodoScroll.ActualWidth - 20;
         if (usable <= 0) return;
 
         var columns = Math.Max(1, (int)(usable / MinCardWidth));
-        panel.ItemWidth = Math.Floor(usable / columns);
+        var itemWidth = Math.Floor(usable / columns);
+        foreach (var panel in FindDescendants<ItemsWrapGrid>(GroupList))
+            panel.ItemWidth = itemWidth;
+    }
+
+    private static IEnumerable<T> FindDescendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match) yield return match;
+            foreach (var nested in FindDescendants<T>(child))
+                yield return nested;
+        }
     }
 
     // ---------- MCP 开关 ----------
@@ -218,7 +234,7 @@ public sealed partial class MainPage : Page
 
     private void OnItemDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
-        if (ItemOf(sender) is { } item) _ = EditAsync(item);
+        if (ItemOf(sender) is { IsDone: false } item) _ = EditAsync(item);
     }
 
     /// <summary>复制事项 ID（ULID）到剪贴板，图标短暂变为对勾作为反馈。</summary>
@@ -265,7 +281,7 @@ public sealed partial class MainPage : Page
 
     private void OnEditClick(object sender, RoutedEventArgs e)
     {
-        if (ItemOf(sender) is { } item) _ = EditAsync(item);
+        if (ItemOf(sender) is { IsDone: false } item) _ = EditAsync(item);
     }
 
     private void OnDeleteClick(object sender, RoutedEventArgs e)
@@ -273,9 +289,33 @@ public sealed partial class MainPage : Page
         if (ItemOf(sender) is { } item) Delete(item);
     }
 
+    private void OnCardPointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if (ItemOf(sender) is { } item) item.IsPointerOver = true;
+    }
+
+    private void OnCardPointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        if (ItemOf(sender) is { } item) item.IsPointerOver = false;
+    }
+
+    private void OnCardPointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (ItemOf(sender) is not { } item) return;
+        Select(item);
+    }
+
+    private void Select(TodoItem? item)
+    {
+        if (ReferenceEquals(_selected, item)) return;
+        if (_selected is not null) _selected.IsSelected = false;
+        _selected = item;
+        if (_selected is not null) _selected.IsSelected = true;
+    }
+
     private void OnListKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (TodoList.SelectedItem is not TodoItem item) return;
+        if (_selected is not { } item || _deleteDialogOpen || _detailDialogOpen) return;
 
         switch (e.Key)
         {
@@ -284,7 +324,7 @@ public sealed partial class MainPage : Page
                 e.Handled = true;
                 break;
             case VirtualKey.F2:
-                _ = EditAsync(item);
+                if (!item.IsDone) _ = EditAsync(item);
                 e.Handled = true;
                 break;
         }
@@ -330,6 +370,7 @@ public sealed partial class MainPage : Page
 
         // 确认后物理删除
         Persist(() => _repo.Delete(item.Id));
+        if (ReferenceEquals(_selected, item)) Select(null);
         _items.Remove(item);
         RefreshList();
     }
@@ -338,6 +379,8 @@ public sealed partial class MainPage : Page
 
     private async Task EditAsync(TodoItem item)
     {
+        if (item.IsDone) return;
+
         var dialog = new TodoEditorDialog(XamlRoot, item, isNew: false);
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
 
@@ -364,6 +407,9 @@ public sealed partial class MainPage : Page
 
     private void RefreshList()
     {
+        foreach (var item in _items)
+            item.IsPointerOver = false;
+
         IEnumerable<TodoItem> query = CurrentFilter switch
         {
             "pending" => _items.Where(i => !i.IsDone),
@@ -371,18 +417,26 @@ public sealed partial class MainPage : Page
             _ => _items
         };
 
-        var sorted = query
-            .OrderBy(i => i.IsDone)
-            .ThenByDescending(i => i.Priority)
-            .ThenBy(i => i.DueDate ?? DateTime.MaxValue)
-            .ThenBy(i => i.Id, StringComparer.Ordinal)
-            .ToList();
+        var listed = query.ToList();
+        if (_selected is not null && !listed.Contains(_selected))
+            Select(null);
 
-        Visible.Clear();
-        foreach (var t in sorted) Visible.Add(t);
+        Groups.Clear();
+        foreach (var day in listed.GroupBy(i => i.CreatedAt.Date).OrderByDescending(g => g.Key))
+        {
+            var group = new TodoGroup
+            {
+                Header = Converters.CreatedGroupHeader(day.Key),
+                CountText = $"{day.Count()} 项"
+            };
+            foreach (var item in day.OrderByDescending(i => i.CreatedAt).ThenByDescending(i => i.Id, StringComparer.Ordinal))
+                group.Items.Add(item);
+            Groups.Add(group);
+        }
 
         UpdateHeader();
         UpdateEmptyState();
+        DispatcherQueue.TryEnqueue(UpdateGridColumns);
     }
 
     private void UpdateHeader()
@@ -398,7 +452,7 @@ public sealed partial class MainPage : Page
 
     private void UpdateEmptyState()
     {
-        var empty = Visible.Count == 0;
+        var empty = Groups.Count == 0;
         EmptyPanel.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         if (!empty) return;
 
