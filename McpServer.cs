@@ -16,7 +16,7 @@ public sealed class McpServer
 {
     public const int Port = 38765;
     public const string ServerName = "MyWorkTodos";
-    public const string ServerVersion = "1.0.0";
+    public const string ServerVersion = "0.0.1";
     private const string LatestProtocol = "2025-06-18";
     private static readonly string[] SupportedProtocols = { "2025-06-18", "2025-03-26", "2024-11-05" };
 

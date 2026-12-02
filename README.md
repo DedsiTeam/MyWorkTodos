@@ -78,7 +78,7 @@
 
 ## 从源码构建
 
-需要 [.NET SDK 8.0](https://dotnet.microsoft.com/download) 或更高版本。
+需要 [.NET SDK 11.0](https://dotnet.microsoft.com/download) 或更高版本。
 
 ```powershell
 # 调试运行
@@ -100,7 +100,7 @@ dotnet build
 | `MyWorkTodos-win-x64.zip` | 免安装压缩包 |
 | `MyWorkTodos-Setup-<版本>.exe` | 安装包（简体中文界面，默认安装到当前用户目录，无需管理员权限） |
 
-生成安装包依赖 [Inno Setup 6](https://jrsoftware.org/isinfo.php)；本机没有时，脚本会尝试通过 `winget` 自动安装。版本号在 `pack.ps1` 的 `$version` 变量中修改，安装包配置见 `installer\setup.iss`。
+生成安装包依赖 [Inno Setup 6](https://jrsoftware.org/isinfo.php)；本机没有时，脚本会尝试通过 `winget` 自动安装。版本号统一在 `MyWorkTodos.csproj` 的 `<Version>` 中维护（当前为 0.0.1，未经允许不要升级），打包脚本会自动读取；安装包配置见 `installer\setup.iss`。
 
 ## 项目结构
 
@@ -125,6 +125,6 @@ pack.bat / pack.ps1      一键打包脚本
 ## 技术栈
 
 - WinUI 3（Windows App SDK 2.x，非打包 / unpackaged）
-- .NET 8
-- Microsoft.Data.Sqlite
+- .NET 11
+- Microsoft.Data.Sqlite 11
 - 内置 `HttpListener` 实现的 MCP 服务

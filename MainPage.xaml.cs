@@ -296,27 +296,6 @@ public sealed partial class MainPage : Page
         RefreshList();
     }
 
-    private async void OnClearDoneClick(object sender, RoutedEventArgs e)
-    {
-        var count = _items.Count(i => i.IsDone);
-        if (count == 0) return;
-
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            Title = "清除已完成",
-            Content = $"确定清除 {count} 个已完成的事项吗？此操作不可撤销。",
-            PrimaryButtonText = "清除",
-            CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Close
-        };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
-
-        Persist(() => _repo.DeleteDone());
-        _items.RemoveAll(i => i.IsDone);
-        RefreshList();
-    }
-
     // ---------- 编辑 / 新建 ----------
 
     private async Task EditAsync(TodoItem item)
@@ -377,7 +356,6 @@ public sealed partial class MainPage : Page
         PendingFilter.Content = $"未完成 {pending}";
         DoneFilter.Content = $"已完成 {done}";
         AllFilter.Content = $"全部 {total}";
-        ClearDoneButton.IsEnabled = done > 0;
     }
 
     private void UpdateEmptyState()

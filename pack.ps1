@@ -13,8 +13,8 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw '未找到 dotnet，请先安装 .NET SDK（https://dotnet.microsoft.com/download）'
 }
 $sdks = & dotnet --list-sdks
-if (-not ($sdks | Where-Object { $_ -match '^(8|9|1\d)\.' })) {
-    throw '需要 .NET SDK 8.0 或更高版本'
+if (-not ($sdks | Where-Object { $_ -match '^11\.' })) {
+    throw '需要 .NET SDK 11.0 或更高版本'
 }
 Write-Host ('dotnet SDK: ' + (($sdks | ForEach-Object { ($_ -split ' ')[0] }) -join ', '))
 
@@ -71,7 +71,7 @@ if (-not $iscc) {
 }
 $setupPath = $null
 if ($iscc) {
-    $version = '1.0.0'
+    $version = ([xml](Get-Content (Join-Path $PSScriptRoot 'MyWorkTodos.csproj') -Raw -Encoding UTF8)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1   # 版本号统一在 csproj 的 <Version> 中维护
     & $iscc "/DAppVersion=$version" (Join-Path $PSScriptRoot 'installer\setup.iss')
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup 编译失败（退出码 $LASTEXITCODE）" }
     $setupPath = Join-Path $distRoot "MyWorkTodos-Setup-$version.exe"

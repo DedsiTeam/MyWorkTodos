@@ -1,8 +1,8 @@
 ﻿; Inno Setup 脚本：把 dist\MyWorkTodos 打成安装包
-; 由 pack.ps1 调用，也可手动：ISCC.exe /DAppVersion=1.0.0 installer\setup.iss
+; 由 pack.ps1 调用，也可手动：ISCC.exe /DAppVersion=0.0.1 installer\setup.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "0.0.1"
 #endif
 
 #define AppName "我的待办"

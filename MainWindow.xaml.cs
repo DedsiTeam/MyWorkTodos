@@ -10,6 +10,15 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
 
+        // 标题栏显示版本号（来自 csproj 的 <Version>）
+        var version = typeof(MainWindow).Assembly
+            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>()
+            .FirstOrDefault()?.InformationalVersion ?? "";
+        var plus = version.IndexOf('+');
+        if (plus >= 0) version = version[..plus];
+        if (version.Length > 0) VersionText.Text = "v" + version;
+
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
 

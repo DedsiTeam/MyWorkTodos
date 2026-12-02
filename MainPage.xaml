@@ -8,7 +8,6 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- ===== 筛选 + MCP + 新建 ===== -->
@@ -217,17 +216,5 @@
             <TextBlock x:Name="EmptyText" HorizontalAlignment="Center" FontSize="16" Opacity="0.6" />
             <TextBlock x:Name="EmptyHint" HorizontalAlignment="Center" FontSize="12" Opacity="0.45" />
         </StackPanel>
-
-        <!-- ===== 底部 ===== -->
-        <Grid Grid.Row="2">
-            <TextBlock x:Name="FooterText" Opacity="0.5" FontSize="12" VerticalAlignment="Center"
-                       Text="双击编辑 · 选中后按 Delete 删除 · F2 编辑" />
-            <Button x:Name="ClearDoneButton" HorizontalAlignment="Right" Click="OnClearDoneClick">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon Glyph="&#xE74D;" FontSize="13" />
-                    <TextBlock Text="清除已完成" />
-                </StackPanel>
-            </Button>
-        </Grid>
     </Grid>
 </Page>
