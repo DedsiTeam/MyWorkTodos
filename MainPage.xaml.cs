@@ -1,0 +1,416 @@
+﻿using System.Collections.ObjectModel;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.System;
+
+namespace MyWorkTodos;
+
+public sealed partial class MainPage : Page
+{
+    private const string McpEnabledKey = "mcp_enabled";
+
+    private readonly TodoRepository _repo = new();
+    private readonly McpServer _mcp;
+    private readonly List<TodoItem> _items = new();
+    private bool _updatingMcpSwitch;
+
+    public ObservableCollection<TodoItem> Visible { get; } = new();
+
+    public MainPage()
+    {
+        InitializeComponent();
+
+        _items.AddRange(_repo.GetAll());
+        RefreshList();
+
+        // MCP 通过接口改了数据后，回到 UI 线程重新加载
+        _mcp = new McpServer(_repo);
+        _mcp.DataChanged += () => DispatcherQueue.TryEnqueue(ReloadFromDb);
+
+        // MCP 每次启动都默认关闭，需要时手动打开
+        Unloaded += (_, _) => _mcp.Stop();
+    }
+
+    private string CurrentFilter { get; set; } = "pending";
+
+    // ---------- 响应式网格 ----------
+
+    private const double MinCardWidth = 380;
+
+    private void OnListLoaded(object sender, RoutedEventArgs e) => UpdateGridColumns();
+
+    private void OnListSizeChanged(object sender, SizeChangedEventArgs e) => UpdateGridColumns();
+
+    /// <summary>按可用宽度计算列数，并把剩余宽度平均分给各列，使卡片铺满一行。</summary>
+    private void UpdateGridColumns()
+    {
+        if (TodoList.ItemsPanelRoot is not ItemsWrapGrid panel) return;
+
+        // 减去滚动条宽度；ListView 自身左右各有 -6 的外边距补偿，已包含在 ActualWidth 内
+        var usable = TodoList.ActualWidth - 20;
+        if (usable <= 0) return;
+
+        var columns = Math.Max(1, (int)(usable / MinCardWidth));
+        panel.ItemWidth = Math.Floor(usable / columns);
+    }
+
+    // ---------- MCP 开关 ----------
+
+    private void OnMcpToggled(object sender, RoutedEventArgs e)
+    {
+        if (_updatingMcpSwitch) return;
+        SetMcpEnabled(McpSwitch.IsOn, persist: true);
+    }
+
+    private void SetMcpEnabled(bool enable, bool persist)
+    {
+        try
+        {
+            if (enable) _mcp.Start(); else _mcp.Stop();
+        }
+        catch (Exception ex)
+        {
+            ShowError($"{(enable ? "开启" : "关闭")} MCP 失败：{ex.Message}");
+            enable = _mcp.IsRunning;
+        }
+
+        _updatingMcpSwitch = true;
+        McpSwitch.IsOn = enable;
+        _updatingMcpSwitch = false;
+
+        // 用户手动开启成功后，弹出连接信息（启动时自动恢复不弹）
+        if (enable && persist && _mcp.IsRunning) _ = ShowMcpInfoAsync();
+    }
+
+    /// <summary>弹出框展示 MCP 地址和客户端配置，均可一键复制。</summary>
+    private async Task ShowMcpInfoAsync()
+    {
+        var endpoint = _mcp.Endpoint;
+        var config = "{\n  \"mcpServers\": {\n    \"my-work-todos\": {\n      \"url\": \"" + endpoint + "\"\n    }\n  }\n}";
+
+        // 发给 AI 应用（Codex / Antigravity / Grok Build 等）的提示词，让它自己完成添加
+        var prompt =
+            "请帮我把下面这个本机 MCP 服务添加到你的 MCP 配置中，添加后重新加载并验证连接：\n" +
+            "\n" +
+            "- 名称：my-work-todos\n" +
+            "- 传输方式：Streamable HTTP（远程 HTTP，不是 stdio）\n" +
+            $"- 地址：{endpoint}\n" +
+            "- 认证：不需要（不要设置 token / header / OAuth），该服务只监听本机 127.0.0.1\n" +
+            "\n" +
+            "JSON 配置参考（如果你的应用使用其他格式，例如 TOML，请按你的格式转换）：\n" +
+            config + "\n" +
+            "\n" +
+            "添加完成后请调用 list_todos 工具验证是否连通。\n" +
+            "可用工具：list_todos、get_todo、create_todo、update_todo、set_todo_done、delete_todo。\n" +
+            "注意：事项 id 是 26 位 ULID；delete_todo 是不可恢复的物理删除，必须先征得我的同意并传 confirm=true。";
+
+        var panel = new StackPanel { Spacing = 16, Width = 480 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = "MCP 已开启。仅本机应用可访问，无需授权。",
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = 0.75
+        });
+        panel.Children.Add(CopyRow("MCP 地址", endpoint, lines: 1));
+        panel.Children.Add(CopyRow("提示词（发给 Codex / Antigravity / Grok Build 等，让它自动添加）", prompt, lines: 15, wrap: true));
+        panel.Children.Add(CopyRow("客户端配置（JSON）", config, lines: 6));
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "MCP 连接信息",
+            Content = new ScrollViewer
+            {
+                Content = panel,
+                MaxHeight = 430,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(0, 0, 14, 0)
+            },
+            CloseButtonText = "知道了",
+            DefaultButton = ContentDialogButton.Close
+        };
+        await dialog.ShowAsync();
+    }
+
+    private static StackPanel CopyRow(string header, string text, int lines, bool wrap = false)
+    {
+        var multiline = lines > 1;
+        var box = new TextBox
+        {
+            Header = header,
+            AcceptsReturn = multiline,                              // 必须先于 Text，否则换行会被截断
+            Text = text.Replace("\r\n", "\r").Replace('\n', '\r'), // TextBox 用 \r 作为换行
+            IsReadOnly = true,
+            TextWrapping = wrap || !multiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
+            FontFamily = wrap ? new Microsoft.UI.Xaml.Media.FontFamily("Microsoft YaHei UI")
+                              : new Microsoft.UI.Xaml.Media.FontFamily("Consolas"),
+            FontSize = wrap ? 13 : 14,
+            MinHeight = multiline ? lines * 19 + 14 : 0,
+            MaxHeight = multiline ? lines * 19 + 14 : double.PositiveInfinity
+        };
+
+        var copyText = new TextBlock { Text = "复制" };
+        var button = new Button
+        {
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Padding = new Thickness(14, 5, 14, 5),
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 6,
+                Children = { new FontIcon { Glyph = "\uE8C8", FontSize = 12 }, copyText }
+            }
+        };
+        button.Click += async (_, _) =>
+        {
+            var data = new DataPackage();
+            data.SetText(text);
+            Clipboard.SetContent(data);
+            copyText.Text = "已复制";
+            await Task.Delay(1500);
+            copyText.Text = "复制";
+        };
+
+        var row = new StackPanel { Spacing = 6 };
+        row.Children.Add(box);
+        row.Children.Add(button);
+        return row;
+    }
+
+    /// <summary>从数据库重新加载全部事项（MCP 修改数据后调用）。</summary>
+    private void ReloadFromDb()
+    {
+        _items.Clear();
+        _items.AddRange(_repo.GetAll());
+        RefreshList();
+    }
+
+    // ---------- 列表交互 ----------
+
+    private static TodoItem? ItemOf(object sender) =>
+        (sender as FrameworkElement)?.DataContext as TodoItem;
+
+    private void OnToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (ItemOf(sender) is not { } item) return;
+
+        // TwoWay 绑定已更新 IsDone，这里记录完成时间并保存
+        item.CompletedAt = item.IsDone ? DateTime.Now : null;
+        Persist(() => _repo.Update(item));
+        DispatcherQueue.TryEnqueue(RefreshList);
+    }
+
+    private void OnItemDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        if (ItemOf(sender) is { } item) _ = EditAsync(item);
+    }
+
+    /// <summary>复制事项 ID（ULID）到剪贴板，图标短暂变为对勾作为反馈。</summary>
+    private async void OnCopyIdClick(object sender, RoutedEventArgs e)
+    {
+        if (ItemOf(sender) is not { } item) return;
+
+        var data = new DataPackage();
+        data.SetText(item.Id);
+        Clipboard.SetContent(data);
+
+        if (sender is Button { Content: FontIcon icon })
+        {
+            icon.Glyph = "\uE73E";   // 对勾
+            await Task.Delay(1200);
+            icon.Glyph = "\uE8C8";   // 复制
+        }
+    }
+
+    private void OnEditClick(object sender, RoutedEventArgs e)
+    {
+        if (ItemOf(sender) is { } item) _ = EditAsync(item);
+    }
+
+    private void OnDeleteClick(object sender, RoutedEventArgs e)
+    {
+        if (ItemOf(sender) is { } item) Delete(item);
+    }
+
+    private void OnListKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (TodoList.SelectedItem is not TodoItem item) return;
+
+        switch (e.Key)
+        {
+            case VirtualKey.Delete:
+                Delete(item);
+                e.Handled = true;
+                break;
+            case VirtualKey.F2:
+                _ = EditAsync(item);
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void OnFilterClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ToggleButton clicked) return;
+
+        // 单选：只保留被点击的按钮为选中状态（再次点击已选中项也保持选中）
+        CurrentFilter = (string)clicked.Tag;
+        foreach (var b in new[] { PendingFilter, DoneFilter, AllFilter })
+            b.IsChecked = ReferenceEquals(b, clicked);
+
+        RefreshList();
+    }
+
+    // ---------- 删除 / 清除 ----------
+
+    private bool _deleteDialogOpen;
+
+    private async void Delete(TodoItem item)
+    {
+        if (_deleteDialogOpen) return; // 同一时间只允许一个对话框（ContentDialog 限制）
+        _deleteDialogOpen = true;
+        try
+        {
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "删除待办",
+                Content = $"确定要删除“{item.Title}”吗？\n删除后无法恢复。",
+                PrimaryButtonText = "删除",
+                CloseButtonText = "取消",
+                DefaultButton = ContentDialogButton.Close
+            };
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        }
+        finally
+        {
+            _deleteDialogOpen = false;
+        }
+
+        // 确认后物理删除
+        Persist(() => _repo.Delete(item.Id));
+        _items.Remove(item);
+        RefreshList();
+    }
+
+    private async void OnClearDoneClick(object sender, RoutedEventArgs e)
+    {
+        var count = _items.Count(i => i.IsDone);
+        if (count == 0) return;
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "清除已完成",
+            Content = $"确定清除 {count} 个已完成的事项吗？此操作不可撤销。",
+            PrimaryButtonText = "清除",
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Close
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+        Persist(() => _repo.DeleteDone());
+        _items.RemoveAll(i => i.IsDone);
+        RefreshList();
+    }
+
+    // ---------- 编辑 / 新建 ----------
+
+    private async Task EditAsync(TodoItem item)
+    {
+        var dialog = new TodoEditorDialog(XamlRoot, item, isNew: false);
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+        dialog.ApplyTo(item);
+        Persist(() => _repo.Update(item));
+        RefreshList();
+    }
+
+    /// <summary>点击“新建”：打开图文编辑器创建待办。</summary>
+    private async void OnNewClick(object sender, RoutedEventArgs e)
+    {
+        var draft = new TodoItem();
+
+        var dialog = new TodoEditorDialog(XamlRoot, draft, isNew: true);
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+        dialog.ApplyTo(draft);
+        Persist(() => _repo.Insert(draft));
+        _items.Add(draft);
+        RefreshList();
+    }
+
+    // ---------- 刷新 / 保存 ----------
+
+    private void RefreshList()
+    {
+        IEnumerable<TodoItem> query = CurrentFilter switch
+        {
+            "pending" => _items.Where(i => !i.IsDone),
+            "done" => _items.Where(i => i.IsDone),
+            _ => _items
+        };
+
+        var sorted = query
+            .OrderBy(i => i.IsDone)
+            .ThenByDescending(i => i.Priority)
+            .ThenBy(i => i.DueDate ?? DateTime.MaxValue)
+            .ThenBy(i => i.Id, StringComparer.Ordinal)
+            .ToList();
+
+        Visible.Clear();
+        foreach (var t in sorted) Visible.Add(t);
+
+        UpdateHeader();
+        UpdateEmptyState();
+    }
+
+    private void UpdateHeader()
+    {
+        var total = _items.Count;
+        var pending = _items.Count(i => !i.IsDone);
+        var done = total - pending;
+
+        PendingFilter.Content = $"未完成 {pending}";
+        DoneFilter.Content = $"已完成 {done}";
+        AllFilter.Content = $"全部 {total}";
+        ClearDoneButton.IsEnabled = done > 0;
+    }
+
+    private void UpdateEmptyState()
+    {
+        var empty = Visible.Count == 0;
+        EmptyPanel.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        if (!empty) return;
+
+        (EmptyIcon.Glyph, EmptyText.Text, EmptyHint.Text) = CurrentFilter switch
+        {
+            "pending" when _items.Count > 0 => ("\uE930", "所有事项都已完成", "休息一下吧"),
+            "done" => ("\uE73E", "还没有已完成的事项", "完成后会出现在这里"),
+            _ => ("\uE7C3", "还没有待办事项", "点击右上角“新建”添加第一条吧")
+        };
+    }
+
+    /// <summary>执行数据库写入，失败时显示错误提示条。</summary>
+    private void Persist(Action write)
+    {
+        try
+        {
+            write();
+        }
+        catch (Exception ex)
+        {
+            ShowError($"保存失败：{ex.Message}");
+        }
+    }
+
+    private void ShowError(string message)
+    {
+        ErrorBar.Message = message;
+        ErrorBar.IsOpen = true;
+    }
+}
+
