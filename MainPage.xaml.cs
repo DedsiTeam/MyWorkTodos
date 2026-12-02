@@ -180,13 +180,26 @@ public sealed partial class MainPage : Page
         return row;
     }
 
-    /// <summary>从数据库重新加载全部事项（MCP 修改数据后调用）。</summary>
+    /// <summary>从数据库重新加载全部事项（手动刷新，或 MCP 修改数据后调用）。</summary>
     private void ReloadFromDb()
     {
+        List<TodoItem> all;
+        try
+        {
+            all = _repo.GetAll();
+        }
+        catch (Exception ex)
+        {
+            ShowError($"刷新失败：{ex.Message}");
+            return;
+        }
+
         _items.Clear();
-        _items.AddRange(_repo.GetAll());
+        _items.AddRange(all);
         RefreshList();
     }
+
+    private void OnRefreshClick(object sender, RoutedEventArgs e) => ReloadFromDb();
 
     // ---------- 列表交互 ----------
 
@@ -224,6 +237,31 @@ public sealed partial class MainPage : Page
             icon.Glyph = "\uE8C8";   // 复制
         }
     }
+
+    private bool _detailDialogOpen;
+
+    private async void OnDetailClick(object sender, RoutedEventArgs e)
+    {
+        if (ItemOf(sender) is not { } item || _detailDialogOpen) return;
+
+        _detailDialogOpen = true;
+        try
+        {
+            var dialog = new TodoDetailDialog(XamlRoot, item);
+            await dialog.ShowAsync();
+        }
+        catch (Exception ex)
+        {
+            ShowError($"打开详情失败：{ex.Message}");
+        }
+        finally
+        {
+            _detailDialogOpen = false;
+        }
+    }
+
+    /// <summary>操作按钮上的双击不要冒泡到卡片，避免同时打开编辑框。</summary>
+    private void OnSuppressDoubleTap(object sender, DoubleTappedRoutedEventArgs e) => e.Handled = true;
 
     private void OnEditClick(object sender, RoutedEventArgs e)
     {

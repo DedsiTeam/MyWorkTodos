@@ -16,6 +16,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <!-- 胶囊式分段筛选：选中项为主题色实心胶囊 + 白字 -->
@@ -31,8 +32,17 @@
                               Background="Transparent" BorderThickness="0" />
             </StackPanel>
 
+            <Button Grid.Column="1" Click="OnRefreshClick" VerticalAlignment="Center"
+                    Padding="14,7" CornerRadius="16" Margin="0,0,12,0"
+                    ToolTipService.ToolTip="从数据库重新加载待办">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE72C;" FontSize="13" />
+                    <TextBlock Text="刷新" />
+                </StackPanel>
+            </Button>
+
             <!-- MCP 开关：仅本机可访问，无需授权 -->
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="0,0,16,0"
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="0,0,16,0"
                         VerticalAlignment="Center">
                 <TextBlock Text="MCP" VerticalAlignment="Center" FontWeight="SemiBold" />
                 <ToggleSwitch x:Name="McpSwitch" OnContent="" OffContent="" MinWidth="0"
@@ -40,7 +50,7 @@
                               ToolTipService.ToolTip="开启后，本机应用可通过 MCP 访问和管理待办（仅限本机，无需授权）" />
             </StackPanel>
 
-            <Button Grid.Column="2" Click="OnNewClick" Style="{StaticResource AccentButtonStyle}"
+            <Button Grid.Column="3" Click="OnNewClick" Style="{StaticResource AccentButtonStyle}"
                     VerticalAlignment="Center" Padding="18,7" CornerRadius="16">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <FontIcon Glyph="&#xE710;" FontSize="13" />
@@ -108,11 +118,12 @@
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
 
-                                <!-- 第一行：复选框 · 标题 · 优先级 · 编辑 · 删除 -->
+                                <!-- 第一行：复选框 · 标题 · 优先级 · 详情 · 编辑 · 删除 -->
                                 <Grid Grid.Row="0" ColumnSpacing="8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
@@ -136,13 +147,21 @@
                                                    Foreground="{x:Bind local:Converters.PriorityBrush(Priority), Mode=OneWay}" />
                                     </Border>
 
-                                    <Button Grid.Column="3" Click="OnEditClick" Padding="8" VerticalAlignment="Center"
+                                    <Button Grid.Column="3" Click="OnDetailClick" DoubleTapped="OnSuppressDoubleTap"
+                                            Padding="8" VerticalAlignment="Center"
+                                            Background="Transparent" BorderThickness="0"
+                                            AutomationProperties.Name="详情"
+                                            ToolTipService.ToolTip="详情">
+                                        <FontIcon Glyph="&#xE946;" FontSize="15" />
+                                    </Button>
+
+                                    <Button Grid.Column="4" Click="OnEditClick" Padding="8" VerticalAlignment="Center"
                                             Background="Transparent" BorderThickness="0"
                                             ToolTipService.ToolTip="编辑">
                                         <FontIcon Glyph="&#xE70F;" FontSize="15" />
                                     </Button>
 
-                                    <Button Grid.Column="4" Click="OnDeleteClick" Padding="8" VerticalAlignment="Center"
+                                    <Button Grid.Column="5" Click="OnDeleteClick" Padding="8" VerticalAlignment="Center"
                                             Background="Transparent" BorderThickness="0"
                                             ToolTipService.ToolTip="删除">
                                         <FontIcon Glyph="&#xE74D;" FontSize="15" Foreground="#E5484D" />
