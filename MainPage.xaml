@@ -177,7 +177,7 @@
                                 </Grid>
 
                                 <!-- 第二行：正文摘要 + 首张图片缩略图 -->
-                                <Grid Grid.Row="1" Margin="34,0,6,0" ColumnSpacing="12">
+                                <Grid Grid.Row="1" Margin="0,0,6,0" ColumnSpacing="12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -196,10 +196,9 @@
                                     </Border>
                                 </Grid>
 
-                                <!-- 第三行：创建时间 · 截止日期 · 图片数 · ID（空间不够时省略 ID）-->
-                                <Grid Grid.Row="2" Margin="34,0,0,0" ColumnSpacing="14">
+                                <!-- 第三行：创建时间 · 截止日期 · ID（空间不够时省略 ID）-->
+                                <Grid Grid.Row="2" ColumnSpacing="14">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" MinWidth="0" />
@@ -221,24 +220,17 @@
                                                    Foreground="{x:Bind local:Converters.DueBrush(DueDate, IsDone), Mode=OneWay}" />
                                     </StackPanel>
 
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
-                                                Visibility="{x:Bind local:Converters.CountVisibility(ImageCount), Mode=OneWay}">
-                                        <FontIcon Glyph="&#xEB9F;" FontSize="12" Opacity="0.6" />
-                                        <TextBlock FontSize="12" Opacity="0.6"
-                                                   Text="{x:Bind ImageCount, Mode=OneWay}" />
-                                    </StackPanel>
-
-                                    <Grid Grid.Column="3" VerticalAlignment="Center">
+                                    <Grid Grid.Column="2" VerticalAlignment="Center">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" MinWidth="0" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{x:Bind Id}" FontFamily="Consolas" FontSize="11"
-                                                   Opacity="0.55" VerticalAlignment="Center"
+                                                   Opacity="0.55" VerticalAlignment="Center" HorizontalAlignment="Right"
                                                    TextTrimming="CharacterEllipsis" />
                                         <Button Grid.Column="1" Click="OnCopyIdClick" Padding="5,3"
                                                 Background="Transparent" BorderThickness="0"
-                                                ToolTipService.ToolTip="复制事项 ID">
+                                                ToolTipService.ToolTip="复制 MCP 任务提示词">
                                             <FontIcon Glyph="&#xE8C8;" FontSize="11" Opacity="0.65" />
                                         </Button>
                                     </Grid>

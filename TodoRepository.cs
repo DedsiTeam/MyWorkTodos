@@ -75,7 +75,7 @@ public sealed class TodoRepository
                 {
                     Insert(conn, tx, new TodoItem
                     {
-                        Id = Ulid.NewUlid(l.CreatedAt),
+                        Id = Ulid.NewUlid(new DateTimeOffset(l.CreatedAt)).ToString(),
                         Title = l.Title ?? "",
                         IsDone = l.IsDone,
                         Priority = (Priority)Math.Clamp(l.Priority, 0, 2),

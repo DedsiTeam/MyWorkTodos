@@ -54,7 +54,7 @@ public static class Converters
     public static Brush DoneTagTintBrush() => new SolidColorBrush(Color.FromArgb(40, Low.R, Low.G, Low.B));
 
     public static string CreatedText(DateTime created) =>
-        "创建于 " + created.ToString("yyyy-MM-dd HH:mm");
+        created.ToString("yyyy-MM-dd HH:mm");
 
     /// <summary>按天分组时的标题：年月日。</summary>
     public static string CreatedGroupHeader(DateTime created) =>

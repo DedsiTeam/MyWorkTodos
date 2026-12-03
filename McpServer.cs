@@ -441,7 +441,7 @@ public sealed class McpServer
     {
         var id = Str(a, "id")?.Trim();
         if (string.IsNullOrEmpty(id)) throw new ToolException("缺少参数 id");
-        if (!Ulid.IsValid(id)) throw new ToolException($"id 不是合法的 ULID：{id}");
+        if (!Ulid.TryParse(id, out _)) throw new ToolException($"id 不是合法的 ULID：{id}");
         return _repo.Get(id) ?? throw new ToolException($"找不到 id 为 {id} 的待办事项");
     }
 

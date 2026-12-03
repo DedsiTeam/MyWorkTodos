@@ -113,7 +113,6 @@ TodoItem.cs              待办数据模型
 TodoRepository.cs        SQLite 数据访问
 McpServer.cs             本机 MCP 服务
 TrayIcon.cs              系统托盘（Win32 实现）
-Ulid.cs                  ULID 生成与解析
 RtfImages.cs             从 RTF 中提取图片与缩略图
 Converters.cs            界面绑定用的转换函数
 Assets\                  应用图标（app-icon.png、app.ico）

@@ -20,7 +20,7 @@ public class TodoItem : INotifyPropertyChanged
     private DateTime? _dueDate;
 
     /// <summary>事项 ID：ULID（26 位，按创建时间可排序）。</summary>
-    public string Id { get; set; } = Ulid.NewUlid();
+    public string Id { get; set; } = Ulid.NewUlid().ToString();
 
     public string Title
     {

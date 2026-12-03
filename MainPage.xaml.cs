@@ -237,13 +237,14 @@ public sealed partial class MainPage : Page
         if (ItemOf(sender) is { IsDone: false } item) _ = EditAsync(item);
     }
 
-    /// <summary>复制事项 ID（ULID）到剪贴板，图标短暂变为对勾作为反馈。</summary>
+    /// <summary>复制 MCP 任务提示词到剪贴板，图标短暂变为对勾作为反馈。</summary>
     private async void OnCopyIdClick(object sender, RoutedEventArgs e)
     {
         if (ItemOf(sender) is not { } item) return;
 
+        var prompt = $"请通过 my-work-todos MCP 服务的 get_todo 工具读取待办事项 {item.Id} 的完整详情（含正文与图片），并严格按照事项中的具体要求执行并完成相关任务。";
         var data = new DataPackage();
-        data.SetText(item.Id);
+        data.SetText(prompt);
         Clipboard.SetContent(data);
 
         if (sender is Button { Content: FontIcon icon })
