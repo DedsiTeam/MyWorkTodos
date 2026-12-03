@@ -254,7 +254,8 @@ public sealed class McpServer
             ["serverInfo"] = new JsonObject { ["name"] = ServerName, ["version"] = ServerVersion },
             ["instructions"] =
                 "管理本机“我的待办”应用中的待办事项。每个事项的 id 是 26 位 ULID。" +
-                "priority 取值 low / normal / high；due_date 格式 yyyy-MM-dd。"
+                "priority 取值 low / normal / high；due_date 格式 yyyy-MM-dd。" +
+                "list_todos 只返回纯文本和 image_count；若需查看正文内嵌的图片，请调用 get_todo（默认以 MCP image 内容块返回图片）。"
         };
     }
 
@@ -274,10 +275,12 @@ public sealed class McpServer
 
         try
         {
+            if (name == "get_todo")
+                return GetTodo(args);
+
             JsonNode data = name switch
             {
                 "list_todos" => ListTodos(args),
-                "get_todo" => TodoToJson(Require(args)),
                 "create_todo" => CreateTodo(args),
                 "update_todo" => UpdateTodo(args),
                 "set_todo_done" => SetDone(args),
@@ -292,9 +295,55 @@ public sealed class McpServer
         }
     }
 
-    private static JsonObject ToolResult(string text, bool isError) => new()
+    private JsonObject GetTodo(JsonObject a)
     {
-        ["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = text }),
+        var item = Require(a);
+        var includeImages = Bool(a, "include_images") ?? true;
+        var images = RtfImages.ExtractAll(item.Content);
+
+        var json = TodoToJson(item);
+        json["image_count"] = images.Count;
+
+        var imageMeta = new JsonArray();
+        for (var idx = 0; idx < images.Count; idx++)
+        {
+            var img = images[idx];
+            imageMeta.Add(new JsonObject
+            {
+                ["index"] = idx,
+                ["mime_type"] = img.MimeType,
+                ["bytes"] = img.Bytes.Length
+            });
+        }
+        json["images"] = imageMeta;
+
+        var content = new JsonArray
+        {
+            new JsonObject { ["type"] = "text", ["text"] = json.ToJsonString(Pretty) }
+        };
+
+        if (includeImages)
+        {
+            foreach (var img in images)
+            {
+                content.Add(new JsonObject
+                {
+                    ["type"] = "image",
+                    ["data"] = Convert.ToBase64String(img.Bytes),
+                    ["mimeType"] = img.MimeType
+                });
+            }
+        }
+
+        return ToolResult(content, isError: false);
+    }
+
+    private static JsonObject ToolResult(string text, bool isError) =>
+        ToolResult(new JsonArray(new JsonObject { ["type"] = "text", ["text"] = text }), isError);
+
+    private static JsonObject ToolResult(JsonArray content, bool isError) => new()
+    {
+        ["content"] = content,
         ["isError"] = isError
     };
 
@@ -476,7 +525,7 @@ public sealed class McpServer
     [
       {
         "name": "list_todos",
-        "description": "列出待办事项。默认返回全部，按“未完成优先、优先级高优先、截止日期近优先”排序。",
+        "description": "列出待办事项。默认返回全部，按“未完成优先、优先级高优先、截止日期近优先”排序。仅返回纯文本正文和 image_count，如需查看内嵌图片请调用 get_todo。",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -488,10 +537,13 @@ public sealed class McpServer
       },
       {
         "name": "get_todo",
-        "description": "按 id 获取一个待办事项的详情。",
+        "description": "按 id 获取一个待办事项的详情。若正文包含内嵌图片，默认同时以 MCP image 内容块返回这些图片。",
         "inputSchema": {
           "type": "object",
-          "properties": { "id": { "type": "string", "description": "待办 ID（26 位 ULID）" } },
+          "properties": {
+            "id": { "type": "string", "description": "待办 ID（26 位 ULID）" },
+            "include_images": { "type": "boolean", "description": "是否同时返回正文中的图片，默认 true" }
+          },
           "required": ["id"]
         }
       },

@@ -68,7 +68,7 @@
 | 工具 | 说明 |
 | --- | --- |
 | `list_todos` | 列出待办，支持按状态、关键字筛选，可限制数量 |
-| `get_todo` | 按 ID 获取单个待办的完整内容 |
+| `get_todo` | 按 ID 获取单个待办的完整内容；默认以 MCP `image` 内容块返回内嵌图片（可通过 `include_images` 控制） |
 | `create_todo` | 新建待办（标题、内容、优先级 `low`/`normal`/`high`、截止日期 `yyyy-MM-dd`） |
 | `update_todo` | 修改待办；`due_date` 传空字符串表示清除截止日期 |
 | `set_todo_done` | 标记完成或未完成 |
