@@ -29,7 +29,13 @@ public sealed class TodoEditorDialog : ContentDialog
         DefaultButton = ContentDialogButton.Primary;
         Resources["ContentDialogMaxWidth"] = 860.0;
 
-        _titleBox = new TextBox { Header = "标题", Text = item.Title, PlaceholderText = "做什么？" };
+        _titleBox = new TextBox
+        {
+            Header = "标题",
+            Text = item.Title,
+            PlaceholderText = "做什么？",
+            CornerRadius = new CornerRadius(8)
+        };
 
         _editor = new RichEditBox
         {
@@ -38,6 +44,7 @@ public sealed class TodoEditorDialog : ContentDialog
             TextWrapping = TextWrapping.Wrap,
             IsSpellCheckEnabled = false,
             PlaceholderText = "在这里写详细内容，可以设置格式、粘贴或插入图片…",
+            CornerRadius = new CornerRadius(8),
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
         if (!string.IsNullOrEmpty(item.Content))
@@ -48,12 +55,14 @@ public sealed class TodoEditorDialog : ContentDialog
             Header = "优先级",
             ItemsSource = new[] { "低优先级", "普通", "高优先级" },
             SelectedIndex = (int)item.Priority,
+            CornerRadius = new CornerRadius(8),
             Width = 160
         };
         _dueBox = new CalendarDatePicker
         {
             Header = "截止日期",
             Date = item.DueDate.HasValue ? new DateTimeOffset(item.DueDate.Value) : null,
+            CornerRadius = new CornerRadius(8),
             Width = 200
         };
 
@@ -80,7 +89,7 @@ public sealed class TodoEditorDialog : ContentDialog
 
     // ---------- 工具栏 ----------
 
-    private StackPanel BuildToolbar()
+    private UIElement BuildToolbar()
     {
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
 
@@ -92,28 +101,58 @@ public sealed class TodoEditorDialog : ContentDialog
             cf.Underline = cf.Underline == UnderlineType.None ? UnderlineType.Single : UnderlineType.None;
         }));
         bar.Children.Add(ToolButton("\uE8A0", "删除线", () => _editor.Document.Selection.CharacterFormat.Strikethrough = FormatEffect.Toggle));
-        bar.Children.Add(new Border { Width = 1, Margin = new Thickness(6, 6, 6, 6), Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"] });
+        bar.Children.Add(new Border { Width = 1, Margin = new Thickness(6, 6, 6, 6), Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SubtleDividerBrush"] });
         bar.Children.Add(ToolButton("\uE8FD", "项目符号", () => ToggleList(MarkerType.Bullet)));
         bar.Children.Add(ToolButton("\uE9D5", "编号列表", () => ToggleList(MarkerType.Arabic)));
-        bar.Children.Add(new Border { Width = 1, Margin = new Thickness(6, 6, 6, 6), Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"] });
+        bar.Children.Add(new Border { Width = 1, Margin = new Thickness(6, 6, 6, 6), Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SubtleDividerBrush"] });
 
-        var imageButton = new Button { Padding = new Thickness(10, 6, 12, 6) };
+        var imageButton = new Button
+        {
+            Padding = new Thickness(10, 6, 12, 6),
+            CornerRadius = new CornerRadius(6),
+            Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SurfaceBrush"],
+            BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["CardBorderBrush"],
+            BorderThickness = new Thickness(1)
+        };
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        content.Children.Add(new FontIcon { Glyph = "\uEB9F", FontSize = 14 });
-        content.Children.Add(new TextBlock { Text = "插入图片" });
+        content.Children.Add(new FontIcon
+        {
+            Glyph = "\uEB9F",
+            FontSize = 14,
+            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["InkSecondaryBrush"]
+        });
+        content.Children.Add(new TextBlock
+        {
+            Text = "插入图片",
+            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["InkSecondaryBrush"]
+        });
         imageButton.Content = content;
         imageButton.Click += async (_, _) => await InsertImageAsync();
         bar.Children.Add(imageButton);
 
-        return bar;
+        return new Border
+        {
+            Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["AppCanvasBrush"],
+            BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["CardBorderBrush"],
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(6, 4, 6, 4),
+            Child = bar
+        };
     }
 
     private Button ToolButton(string glyph, string tip, Action action)
     {
         var b = new Button
         {
-            Content = new FontIcon { Glyph = glyph, FontSize = 14 },
+            Content = new FontIcon
+            {
+                Glyph = glyph,
+                FontSize = 14,
+                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["InkSecondaryBrush"]
+            },
             Padding = new Thickness(10, 6, 10, 6),
+            CornerRadius = new CornerRadius(6),
             Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
             BorderThickness = new Thickness(0)
         };

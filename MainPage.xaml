@@ -2,65 +2,125 @@
     x:Class="MyWorkTodos.MainPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:MyWorkTodos">
+    xmlns:local="using:MyWorkTodos"
+    Background="{StaticResource AppCanvasBrush}">
 
-    <Grid Padding="36,8,36,20" RowSpacing="16" PreviewKeyDown="OnListKeyDown">
+    <Grid PreviewKeyDown="OnListKeyDown">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- ===== 筛选 + MCP + 新建 ===== -->
-        <Grid Grid.Row="0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <!-- ===== 顶部工具栏：分段筛选 + 搜索 + MCP 状态 + 刷新 + 新建 ===== -->
+        <Border Grid.Row="0"
+                Background="{StaticResource AppCanvasBrush}"
+                Padding="32,8,32,16">
+            <Grid ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-            <!-- 胶囊式分段筛选：选中项为主题色实心胶囊 + 白字 -->
-            <StackPanel x:Name="FilterBar" Orientation="Horizontal" Spacing="8">
-                <ToggleButton x:Name="AllFilter" Content="全部" Tag="all"
-                              Click="OnFilterClick" CornerRadius="16" Padding="16,6"
-                              Background="Transparent" BorderThickness="0" />
-                <ToggleButton x:Name="PendingFilter" Content="未完成" Tag="pending" IsChecked="True"
-                              Click="OnFilterClick" CornerRadius="16" Padding="16,6"
-                              Background="Transparent" BorderThickness="0" />
-                <ToggleButton x:Name="DoneFilter" Content="已完成" Tag="done"
-                              Click="OnFilterClick" CornerRadius="16" Padding="16,6"
-                              Background="Transparent" BorderThickness="0" />
-            </StackPanel>
+                <!-- 分段式筛选条（带滑块动画） -->
+                <Border Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                        Height="36" Background="{StaticResource SubtleSurfaceBrush}" CornerRadius="10" Padding="3">
+                    <Grid>
+                        <Border x:Name="FilterSlider"
+                                HorizontalAlignment="Left" VerticalAlignment="Stretch"
+                                CornerRadius="7"
+                                Background="{StaticResource AccentBrush}"
+                                IsHitTestVisible="False">
+                            <Border.RenderTransform>
+                                <TranslateTransform x:Name="FilterSliderTransform" />
+                            </Border.RenderTransform>
+                        </Border>
 
-            <Button Grid.Column="1" Click="OnRefreshClick" VerticalAlignment="Center"
-                    Padding="14,7" CornerRadius="16" Margin="0,0,12,0"
-                    ToolTipService.ToolTip="从数据库重新加载待办">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon Glyph="&#xE72C;" FontSize="13" />
-                    <TextBlock Text="刷新" />
-                </StackPanel>
-            </Button>
+                        <StackPanel x:Name="FilterBar" Orientation="Horizontal" Spacing="4"
+                                    VerticalAlignment="Stretch"
+                                    Loaded="OnFilterBarLoaded" SizeChanged="OnFilterBarSizeChanged">
+                            <StackPanel.Resources>
+                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#0A111114" />
+                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#14111114" />
+                                <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent" />
+                                <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent" />
+                            </StackPanel.Resources>
 
-            <!-- MCP 开关：仅本机可访问，无需授权 -->
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="0,0,16,0"
-                        VerticalAlignment="Center">
-                <TextBlock Text="MCP" VerticalAlignment="Center" FontWeight="SemiBold" />
-                <ToggleSwitch x:Name="McpSwitch" OnContent="" OffContent="" MinWidth="0"
-                              VerticalAlignment="Center" Toggled="OnMcpToggled"
-                              ToolTipService.ToolTip="开启后，本机应用可通过 MCP 访问和管理待办（仅限本机，无需授权）" />
-            </StackPanel>
+                            <Button x:Name="AllFilter" Tag="all"
+                                    Click="OnFilterClick" CornerRadius="7" MinHeight="0"
+                                    VerticalAlignment="Stretch" VerticalContentAlignment="Center"
+                                    Padding="14,0,14,2"
+                                    Background="Transparent" BorderThickness="0">
+                                <TextBlock x:Name="AllFilterText" Text="全部" FontSize="13" VerticalAlignment="Center" />
+                            </Button>
+                            <Button x:Name="PendingFilter" Tag="pending"
+                                    Click="OnFilterClick" CornerRadius="7" MinHeight="0"
+                                    VerticalAlignment="Stretch" VerticalContentAlignment="Center"
+                                    Padding="14,0,14,2"
+                                    Background="Transparent" BorderThickness="0">
+                                <TextBlock x:Name="PendingFilterText" Text="未完成" FontSize="13" VerticalAlignment="Center" />
+                            </Button>
+                            <Button x:Name="DoneFilter" Tag="done"
+                                    Click="OnFilterClick" CornerRadius="7" MinHeight="0"
+                                    VerticalAlignment="Stretch" VerticalContentAlignment="Center"
+                                    Padding="14,0,14,2"
+                                    Background="Transparent" BorderThickness="0">
+                                <TextBlock x:Name="DoneFilterText" Text="已完成" FontSize="13" VerticalAlignment="Center" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
 
-            <Button Grid.Column="3" Click="OnNewClick" Style="{StaticResource AccentButtonStyle}"
-                    VerticalAlignment="Center" Padding="18,7" CornerRadius="16">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon Glyph="&#xE710;" FontSize="13" />
-                    <TextBlock Text="新建" />
-                </StackPanel>
-            </Button>
-        </Grid>
+                <!-- 实时搜索框 -->
+                <TextBox x:Name="SearchBox" Grid.Column="1" Width="210" Height="36" MinHeight="36"
+                         PlaceholderText="搜索待办…" CornerRadius="8"
+                         Padding="12,8,12,6" VerticalContentAlignment="Center"
+                         Background="{StaticResource SurfaceBrush}"
+                         BorderBrush="{StaticResource CardBorderBrush}"
+                         FontSize="13" VerticalAlignment="Center"
+                         TextChanged="OnSearchTextChanged" />
 
-        <!-- ===== 列表：按创建日期分组，组内仍是响应式卡片网格 ===== -->
-        <ScrollViewer x:Name="TodoScroll" Grid.Row="1" Margin="-6,-6,-6,0"
+                <!-- MCP 控制胶囊：仅本机可访问，无需授权 -->
+                <Border Grid.Column="2" VerticalAlignment="Center" Height="36"
+                        Background="{StaticResource SurfaceBrush}"
+                        BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1"
+                        CornerRadius="8" Padding="12,0,4,0">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Ellipse x:Name="McpStatusDot" Width="6" Height="6" Fill="#C4C4CC"
+                                 VerticalAlignment="Center" />
+                        <TextBlock Text="MCP" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{StaticResource InkSecondaryBrush}" />
+                        <ToggleSwitch x:Name="McpSwitch" OnContent="" OffContent="" MinWidth="0" MinHeight="0"
+                                      Padding="0" Margin="0,-2,-8,0"
+                                      VerticalAlignment="Center" Toggled="OnMcpToggled"
+                                      ToolTipService.ToolTip="开启后，本机应用可通过 MCP 访问和管理待办（仅限本机，无需授权）" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 刷新图标按钮 -->
+                <Button Grid.Column="3" Click="OnRefreshClick" VerticalAlignment="Center"
+                        Width="36" Height="36" Padding="0" CornerRadius="8"
+                        Background="{StaticResource SurfaceBrush}"
+                        BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1"
+                        ToolTipService.ToolTip="从数据库重新加载待办">
+                    <FontIcon Glyph="&#xE72C;" FontSize="13" Foreground="{StaticResource InkSecondaryBrush}" />
+                </Button>
+
+                <!-- 主操作按钮 -->
+                <Button Grid.Column="4" Click="OnNewClick" Style="{StaticResource AccentButtonStyle}"
+                        VerticalAlignment="Center" Height="36" Padding="16,0" CornerRadius="8" FontWeight="SemiBold">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <FontIcon Glyph="&#xE710;" FontSize="13" VerticalAlignment="Center" />
+                        <TextBlock Text="新建待办" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- ===== 列表：按创建日期分组，组内为响应式卡片网格 ===== -->
+        <ScrollViewer x:Name="TodoScroll" Grid.Row="1" Margin="25,10,25,16"
                       HorizontalScrollMode="Disabled"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto"
@@ -69,17 +129,25 @@
             <ItemsControl x:Name="GroupList" ItemsSource="{x:Bind Groups}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="local:TodoGroup">
-                        <StackPanel Margin="0,2,0,8">
-                            <Grid Margin="14,8,14,2" ColumnSpacing="8">
+                        <StackPanel Margin="0,2,0,10">
+                            <Grid Margin="7,12,7,6" ColumnSpacing="10">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="{x:Bind Header}" FontSize="15" FontWeight="SemiBold"
+                                <TextBlock Grid.Column="0" Text="{x:Bind Header}"
+                                           FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{StaticResource InkPrimaryBrush}"
                                            VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="2" Text="{x:Bind CountText}" FontSize="13" Opacity="0.45"
-                                           VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                <Border Grid.Column="1" Background="{StaticResource SubtleSurfaceBrush}"
+                                        CornerRadius="9" Padding="8,2" VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind CountText}" FontSize="11"
+                                               Foreground="{StaticResource InkMutedBrush}" />
+                                </Border>
+                                <Border Grid.Column="2" Height="1"
+                                        Background="{StaticResource SubtleDividerBrush}"
+                                        VerticalAlignment="Center" />
                             </Grid>
 
                             <ItemsControl ItemsSource="{x:Bind Items}"
@@ -87,7 +155,7 @@
                                           Loaded="OnGroupListLoaded">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <ItemsWrapGrid Orientation="Horizontal" ItemHeight="176" ItemWidth="440" />
+                                        <ItemsWrapGrid Orientation="Horizontal" ItemHeight="186" ItemWidth="440" />
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemContainerStyle>
@@ -101,142 +169,162 @@
                                 </ItemsControl.ItemContainerStyle>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="local:TodoItem">
-                                        <Border Margin="6" CornerRadius="10"
-                                                Background="{x:Bind local:Converters.CardBrush(IsSelected, IsPointerOver), Mode=OneWay}"
-                                                BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1"
+                                        <Border Margin="7" CornerRadius="12"
+                                                Background="{StaticResource SurfaceBrush}"
+                                                BorderBrush="{x:Bind local:Converters.CardBorderBrush(IsSelected, IsPointerOver), Mode=OneWay}"
+                                                BorderThickness="1"
                                                 DoubleTapped="OnItemDoubleTapped"
                                                 PointerEntered="OnCardPointerEntered"
                                                 PointerExited="OnCardPointerExited"
                                                 PointerPressed="OnCardPointerPressed">
-                        <Grid>
-                            <Grid Padding="16,12,8,12" RowSpacing="6"
-                                  Opacity="{x:Bind local:Converters.DoneOpacity(IsDone), Mode=OneWay}">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
+                                            <Grid Padding="16,14,14,12" RowSpacing="8"
+                                                  Opacity="{x:Bind local:Converters.DoneOpacity(IsDone), Mode=OneWay}">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="*" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
 
-                                <!-- 第一行：复选框 · 标题 · 已完成 · 优先级 · 详情 · 编辑 · 删除 -->
-                                <Grid Grid.Row="0" ColumnSpacing="8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
+                                                    <!-- 第一行：复选框 · 标题 · 详情 · 编辑 · 删除 -->
+                                                    <Grid Grid.Row="0" ColumnSpacing="6">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
 
-                                    <Viewbox Grid.Column="0" Width="26" Height="26" VerticalAlignment="Center">
-                                        <CheckBox MinWidth="0" Padding="0"
-                                                  IsChecked="{x:Bind IsDone, Mode=TwoWay}"
-                                                  Click="OnToggleClick" />
-                                    </Viewbox>
+                                                        <Viewbox Grid.Column="0" Width="22" Height="22" VerticalAlignment="Center">
+                                                            <CheckBox MinWidth="0" Padding="0"
+                                                                      IsChecked="{x:Bind IsDone, Mode=TwoWay}"
+                                                                      Click="OnToggleClick" />
+                                                        </Viewbox>
 
-                                    <TextBlock Grid.Column="1" Text="{x:Bind Title, Mode=OneWay}"
-                                               FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis"
-                                               TextDecorations="{x:Bind local:Converters.DoneDecorations(IsDone), Mode=OneWay}" />
+                                                        <TextBlock Grid.Column="1" Text="{x:Bind Title, Mode=OneWay}"
+                                                                   FontSize="15" FontWeight="SemiBold"
+                                                                   Foreground="{StaticResource InkPrimaryBrush}"
+                                                                   VerticalAlignment="Center"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   TextDecorations="{x:Bind local:Converters.DoneDecorations(IsDone), Mode=OneWay}" />
 
-                                    <Border Grid.Column="2" VerticalAlignment="Center" CornerRadius="11" Padding="10,3"
-                                            Background="{x:Bind local:Converters.DoneTagTintBrush(), Mode=OneTime}"
-                                            Visibility="{x:Bind local:Converters.DoneTagVisibility(IsDone), Mode=OneWay}">
-                                        <TextBlock Text="已完成" FontSize="12" FontWeight="SemiBold"
-                                                   Foreground="{x:Bind local:Converters.DoneTagBrush(), Mode=OneTime}" />
-                                    </Border>
+                                                        <Button Grid.Column="2" Click="OnDetailClick" DoubleTapped="OnSuppressDoubleTap"
+                                                                Padding="6" CornerRadius="6" VerticalAlignment="Center"
+                                                                Background="Transparent" BorderThickness="0"
+                                                                AutomationProperties.Name="详情"
+                                                                ToolTipService.ToolTip="详情">
+                                                            <FontIcon Glyph="&#xE946;" FontSize="13"
+                                                                      Foreground="{StaticResource InkMutedBrush}" />
+                                                        </Button>
 
-                                    <Border Grid.Column="3" VerticalAlignment="Center" CornerRadius="11" Padding="10,3"
-                                            Background="{x:Bind local:Converters.PriorityTintBrush(Priority), Mode=OneWay}">
-                                        <TextBlock Text="{x:Bind local:Converters.PriorityText(Priority), Mode=OneWay}"
-                                                   FontSize="12" FontWeight="SemiBold"
-                                                   Foreground="{x:Bind local:Converters.PriorityBrush(Priority), Mode=OneWay}" />
-                                    </Border>
+                                                        <Button Grid.Column="3" Click="OnEditClick"
+                                                                Padding="6" CornerRadius="6" VerticalAlignment="Center"
+                                                                Background="Transparent" BorderThickness="0"
+                                                                Visibility="{x:Bind local:Converters.EditVisibility(IsDone), Mode=OneWay}"
+                                                                ToolTipService.ToolTip="编辑">
+                                                            <FontIcon Glyph="&#xE70F;" FontSize="13"
+                                                                      Foreground="{StaticResource InkMutedBrush}" />
+                                                        </Button>
 
-                                    <Button Grid.Column="4" Click="OnDetailClick" DoubleTapped="OnSuppressDoubleTap"
-                                            Padding="8" VerticalAlignment="Center"
-                                            Background="Transparent" BorderThickness="0"
-                                            AutomationProperties.Name="详情"
-                                            ToolTipService.ToolTip="详情">
-                                        <FontIcon Glyph="&#xE946;" FontSize="15" />
-                                    </Button>
+                                                        <Button Grid.Column="4" Click="OnDeleteClick"
+                                                                Padding="6" CornerRadius="6" VerticalAlignment="Center"
+                                                                Background="Transparent" BorderThickness="0"
+                                                                ToolTipService.ToolTip="删除">
+                                                            <FontIcon Glyph="&#xE74D;" FontSize="13"
+                                                                      Foreground="{StaticResource InkMutedBrush}" />
+                                                        </Button>
+                                                    </Grid>
 
-                                    <Button Grid.Column="5" Click="OnEditClick" Padding="8" VerticalAlignment="Center"
-                                            Background="Transparent" BorderThickness="0"
-                                            Visibility="{x:Bind local:Converters.EditVisibility(IsDone), Mode=OneWay}"
-                                            ToolTipService.ToolTip="编辑">
-                                        <FontIcon Glyph="&#xE70F;" FontSize="15" />
-                                    </Button>
+                                                    <!-- 第二行：正文摘要 + 首张图片缩略图 -->
+                                                    <Grid Grid.Row="1" ColumnSpacing="12">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
 
-                                    <Button Grid.Column="6" Click="OnDeleteClick" Padding="8" VerticalAlignment="Center"
-                                            Background="Transparent" BorderThickness="0"
-                                            ToolTipService.ToolTip="删除">
-                                        <FontIcon Glyph="&#xE74D;" FontSize="15" Foreground="#E5484D" />
-                                    </Button>
-                                </Grid>
+                                                        <TextBlock Text="{x:Bind Preview, Mode=OneWay}"
+                                                                   FontSize="13" LineHeight="20"
+                                                                   Foreground="{StaticResource InkSecondaryBrush}"
+                                                                   MaxLines="3" TextWrapping="Wrap"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   VerticalAlignment="Top"
+                                                                   Visibility="{x:Bind local:Converters.TextVisibility(Preview), Mode=OneWay}" />
 
-                                <!-- 第二行：正文摘要 + 首张图片缩略图 -->
-                                <Grid Grid.Row="1" Margin="0,0,6,0" ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="1" Width="60" Height="60" CornerRadius="8"
+                                                                BorderBrush="{StaticResource CardBorderBrush}"
+                                                                BorderThickness="1" VerticalAlignment="Top"
+                                                                Visibility="{x:Bind local:Converters.BoolVisibility(HasThumbnail), Mode=OneWay}">
+                                                            <Border.Background>
+                                                                <ImageBrush ImageSource="{x:Bind Thumbnail, Mode=OneWay}" Stretch="UniformToFill" />
+                                                            </Border.Background>
+                                                        </Border>
+                                                    </Grid>
 
-                                    <TextBlock Text="{x:Bind Preview, Mode=OneWay}" FontSize="13" Opacity="0.7"
-                                               MaxLines="3" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
-                                               VerticalAlignment="Top"
-                                               Visibility="{x:Bind local:Converters.TextVisibility(Preview), Mode=OneWay}" />
+                                                    <!-- 第三行：结构化底栏（优先级 · 已完成 · 截止日期 · 创建时间 · ID） -->
+                                                    <Border Grid.Row="2" BorderThickness="0,1,0,0"
+                                                            BorderBrush="{StaticResource CardFooterDividerBrush}"
+                                                            Padding="0,9,0,0">
+                                                        <Grid ColumnSpacing="8">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" MinWidth="0" />
+                                                            </Grid.ColumnDefinitions>
 
-                                    <Border Grid.Column="1" Width="64" Height="64" CornerRadius="10" VerticalAlignment="Top"
-                                            Visibility="{x:Bind local:Converters.BoolVisibility(HasThumbnail), Mode=OneWay}">
-                                        <Border.Background>
-                                            <ImageBrush ImageSource="{x:Bind Thumbnail, Mode=OneWay}" Stretch="UniformToFill" />
-                                        </Border.Background>
-                                    </Border>
-                                </Grid>
+                                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6"
+                                                                        VerticalAlignment="Center">
+                                                                <Border CornerRadius="5" Padding="7,2" VerticalAlignment="Center"
+                                                                        Background="{x:Bind local:Converters.PriorityTintBrush(Priority), Mode=OneWay}">
+                                                                    <TextBlock Text="{x:Bind local:Converters.PriorityText(Priority), Mode=OneWay}"
+                                                                               FontSize="11" FontWeight="SemiBold"
+                                                                               Foreground="{x:Bind local:Converters.PriorityBrush(Priority), Mode=OneWay}" />
+                                                                </Border>
 
-                                <!-- 第三行：创建时间 · 截止日期 · ID（空间不够时省略 ID）-->
-                                <Grid Grid.Row="2" ColumnSpacing="14">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" MinWidth="0" />
-                                    </Grid.ColumnDefinitions>
+                                                                <Border CornerRadius="5" Padding="7,2" VerticalAlignment="Center"
+                                                                        Background="{x:Bind local:Converters.DoneTagTintBrush(), Mode=OneTime}"
+                                                                        Visibility="{x:Bind local:Converters.DoneTagVisibility(IsDone), Mode=OneWay}">
+                                                                    <TextBlock Text="已完成" FontSize="11" FontWeight="SemiBold"
+                                                                               Foreground="{x:Bind local:Converters.DoneTagBrush(), Mode=OneTime}" />
+                                                                </Border>
 
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
-                                                ToolTipService.ToolTip="创建时间">
-                                        <FontIcon Glyph="&#xE823;" FontSize="12" Opacity="0.6" />
-                                        <TextBlock FontSize="12" Opacity="0.6"
-                                                   Text="{x:Bind local:Converters.CreatedText(CreatedAt), Mode=OneWay}" />
-                                    </StackPanel>
+                                                                <Border CornerRadius="5" Padding="6,2" VerticalAlignment="Center"
+                                                                        Background="{x:Bind local:Converters.DueTintBrush(DueDate, IsDone), Mode=OneWay}"
+                                                                        Visibility="{x:Bind local:Converters.DueVisibility(DueDate), Mode=OneWay}">
+                                                                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                                        <FontIcon Glyph="&#xE787;" FontSize="11"
+                                                                                  Foreground="{x:Bind local:Converters.DueBrush(DueDate, IsDone), Mode=OneWay}" />
+                                                                        <TextBlock FontSize="11" FontWeight="SemiBold"
+                                                                                   Text="{x:Bind local:Converters.DueText(DueDate), Mode=OneWay}"
+                                                                                   Foreground="{x:Bind local:Converters.DueBrush(DueDate, IsDone), Mode=OneWay}" />
+                                                                    </StackPanel>
+                                                                </Border>
 
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
-                                                Visibility="{x:Bind local:Converters.DueVisibility(DueDate), Mode=OneWay}">
-                                        <FontIcon Glyph="&#xE787;" FontSize="12"
-                                                  Foreground="{x:Bind local:Converters.DueBrush(DueDate, IsDone), Mode=OneWay}" />
-                                        <TextBlock FontSize="12"
-                                                   Text="{x:Bind local:Converters.DueText(DueDate), Mode=OneWay}"
-                                                   Foreground="{x:Bind local:Converters.DueBrush(DueDate, IsDone), Mode=OneWay}" />
-                                    </StackPanel>
+                                                                <TextBlock FontSize="11"
+                                                                           Foreground="{StaticResource InkMutedBrush}"
+                                                                           VerticalAlignment="Center"
+                                                                           Text="{x:Bind local:Converters.CreatedText(CreatedAt), Mode=OneWay}"
+                                                                           ToolTipService.ToolTip="创建时间" />
+                                                            </StackPanel>
 
-                                    <Grid Grid.Column="2" VerticalAlignment="Center">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" MinWidth="0" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="{x:Bind Id}" FontFamily="Consolas" FontSize="11"
-                                                   Opacity="0.55" VerticalAlignment="Center" HorizontalAlignment="Right"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <Button Grid.Column="1" Click="OnCopyIdClick" Padding="5,3"
-                                                Background="Transparent" BorderThickness="0"
-                                                ToolTipService.ToolTip="复制 MCP 任务提示词">
-                                            <FontIcon Glyph="&#xE8C8;" FontSize="11" Opacity="0.65" />
-                                        </Button>
-                                    </Grid>
-                                </Grid>
-                            </Grid>
-                        </Grid>
+                                                            <Grid Grid.Column="1" VerticalAlignment="Center">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" MinWidth="0" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Grid.Column="0" Text="{x:Bind Id}" FontFamily="Consolas"
+                                                                           FontSize="11" Foreground="{StaticResource InkSubtleBrush}"
+                                                                           VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                                <Button Grid.Column="1" Click="OnCopyIdClick"
+                                                                        Padding="5,3" CornerRadius="5"
+                                                                        Background="Transparent" BorderThickness="0"
+                                                                        ToolTipService.ToolTip="复制 MCP 任务提示词">
+                                                                    <FontIcon Glyph="&#xE8C8;" FontSize="11"
+                                                                              Foreground="{StaticResource InkMutedBrush}" />
+                                                                </Button>
+                                                            </Grid>
+                                                        </Grid>
+                                                    </Border>
+                                            </Grid>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -248,16 +336,23 @@
         </ScrollViewer>
 
         <!-- ===== 错误提示条（仅保存失败时显示，悬浮在列表上方，不占布局空间）===== -->
-        <InfoBar x:Name="ErrorBar" Grid.Row="1" IsOpen="False" Severity="Error"
+        <InfoBar x:Name="ErrorBar" Grid.Row="1" Margin="32,12,32,0"
+                 IsOpen="False" Severity="Error"
                  IsClosable="True" CornerRadius="10" VerticalAlignment="Top" />
 
         <!-- ===== 空状态 ===== -->
         <StackPanel x:Name="EmptyPanel" Grid.Row="1" Spacing="10" Visibility="Collapsed"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
-            <FontIcon x:Name="EmptyIcon" Glyph="&#xE73E;" FontSize="52"
-                      Foreground="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.55" />
-            <TextBlock x:Name="EmptyText" HorizontalAlignment="Center" FontSize="16" Opacity="0.6" />
-            <TextBlock x:Name="EmptyHint" HorizontalAlignment="Center" FontSize="12" Opacity="0.45" />
+            <Border Width="64" Height="64" CornerRadius="32"
+                    Background="{StaticResource AccentSoftBrush}" HorizontalAlignment="Center">
+                <FontIcon x:Name="EmptyIcon" Glyph="&#xE73E;" FontSize="26"
+                          Foreground="{StaticResource AccentBrush}"
+                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock x:Name="EmptyText" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold"
+                       Foreground="{StaticResource InkPrimaryBrush}" />
+            <TextBlock x:Name="EmptyHint" HorizontalAlignment="Center" FontSize="13"
+                       Foreground="{StaticResource InkMutedBrush}" />
         </StackPanel>
     </Grid>
 </Page>

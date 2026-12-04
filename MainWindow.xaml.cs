@@ -25,7 +25,7 @@ public sealed partial class MainWindow : Window
         var iconPath = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
         if (System.IO.File.Exists(iconPath)) AppWindow.SetIcon(iconPath);
 
-        AppWindow.Resize(new SizeInt32(900, 780));
+        AppWindow.Resize(new SizeInt32(1200, 800));
         RootFrame.Navigate(typeof(MainPage));
     }
 }

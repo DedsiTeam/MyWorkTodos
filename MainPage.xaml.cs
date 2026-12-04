@@ -1,9 +1,11 @@
 ﻿using System.Collections.ObjectModel;
+using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 
@@ -18,6 +20,7 @@ public sealed partial class MainPage : Page
     private readonly List<TodoItem> _items = new();
     private bool _updatingMcpSwitch;
     private TodoItem? _selected;
+    private Storyboard? _filterSliderAnim;
 
     public ObservableCollection<TodoGroup> Groups { get; } = new();
 
@@ -40,7 +43,7 @@ public sealed partial class MainPage : Page
 
     // ---------- 响应式网格 ----------
 
-    private const double MinCardWidth = 380;
+    private const double MinCardWidth = 390;
 
     private void OnListLoaded(object sender, RoutedEventArgs e) => UpdateGridColumns();
 
@@ -96,6 +99,9 @@ public sealed partial class MainPage : Page
         _updatingMcpSwitch = true;
         McpSwitch.IsOn = enable;
         _updatingMcpSwitch = false;
+        McpStatusDot.Fill = new SolidColorBrush(enable
+            ? Windows.UI.Color.FromArgb(255, 123, 95, 231)
+            : Windows.UI.Color.FromArgb(255, 196, 196, 204));
 
         // 用户手动开启成功后，弹出连接信息（启动时自动恢复不弹）
         if (enable && persist && _mcp.IsRunning) _ = ShowMcpInfoAsync();
@@ -173,6 +179,7 @@ public sealed partial class MainPage : Page
         {
             HorizontalAlignment = HorizontalAlignment.Right,
             Padding = new Thickness(14, 5, 14, 5),
+            CornerRadius = new CornerRadius(6),
             Content = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
@@ -216,6 +223,8 @@ public sealed partial class MainPage : Page
     }
 
     private void OnRefreshClick(object sender, RoutedEventArgs e) => ReloadFromDb();
+
+    private void OnSearchTextChanged(object sender, TextChangedEventArgs e) => RefreshList();
 
     // ---------- 列表交互 ----------
 
@@ -331,16 +340,95 @@ public sealed partial class MainPage : Page
         }
     }
 
+    private void OnFilterBarLoaded(object sender, RoutedEventArgs e) => UpdateFilterSlider(animate: false);
+
+    private void OnFilterBarSizeChanged(object sender, SizeChangedEventArgs e) => UpdateFilterSlider(animate: false);
+
     private void OnFilterClick(object sender, RoutedEventArgs e)
     {
-        if (sender is not ToggleButton clicked) return;
+        if (sender is not Button clicked) return;
 
-        // 单选：只保留被点击的按钮为选中状态（再次点击已选中项也保持选中）
-        CurrentFilter = (string)clicked.Tag;
-        foreach (var b in new[] { PendingFilter, DoneFilter, AllFilter })
-            b.IsChecked = ReferenceEquals(b, clicked);
+        var next = (string)clicked.Tag;
+        if (next == CurrentFilter) return;
 
+        CurrentFilter = next;
+        UpdateFilterSlider(animate: true);
         RefreshList();
+    }
+
+    private void UpdateFilterSlider(bool animate)
+    {
+        var activeBrush = new SolidColorBrush(Microsoft.UI.Colors.White);
+        var inactiveBrush = (Brush)Application.Current.Resources["InkSecondaryBrush"];
+
+        AllFilterText.Foreground = CurrentFilter == "all" ? activeBrush : inactiveBrush;
+        AllFilterText.FontWeight = CurrentFilter == "all" ? FontWeights.SemiBold : FontWeights.Medium;
+
+        PendingFilterText.Foreground = CurrentFilter == "pending" ? activeBrush : inactiveBrush;
+        PendingFilterText.FontWeight = CurrentFilter == "pending" ? FontWeights.SemiBold : FontWeights.Medium;
+
+        DoneFilterText.Foreground = CurrentFilter == "done" ? activeBrush : inactiveBrush;
+        DoneFilterText.FontWeight = CurrentFilter == "done" ? FontWeights.SemiBold : FontWeights.Medium;
+
+        var active = CurrentFilter switch
+        {
+            "all" => AllFilter,
+            "done" => DoneFilter,
+            _ => PendingFilter
+        };
+        if (active.ActualWidth <= 0) return;
+
+        var targetX = active.TransformToVisual(FilterBar).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
+        var targetWidth = active.ActualWidth;
+
+        if (!animate || double.IsNaN(FilterSlider.Width) || FilterSlider.Width <= 0)
+        {
+            _filterSliderAnim?.Stop();
+            FilterSlider.Width = targetWidth;
+            FilterSliderTransform.X = targetX;
+            return;
+        }
+
+        var currentX = FilterSliderTransform.X;
+        var currentWidth = FilterSlider.ActualWidth > 0 ? FilterSlider.ActualWidth : targetWidth;
+        _filterSliderAnim?.Stop();
+        FilterSliderTransform.X = currentX;
+        FilterSlider.Width = currentWidth;
+
+        var duration = new Duration(TimeSpan.FromMilliseconds(220));
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+        var animX = new DoubleAnimation
+        {
+            From = currentX,
+            To = targetX,
+            Duration = duration,
+            EasingFunction = ease
+        };
+        Storyboard.SetTarget(animX, FilterSliderTransform);
+        Storyboard.SetTargetProperty(animX, "X");
+
+        var animW = new DoubleAnimation
+        {
+            From = currentWidth,
+            To = targetWidth,
+            Duration = duration,
+            EasingFunction = ease,
+            EnableDependentAnimation = true
+        };
+        Storyboard.SetTarget(animW, FilterSlider);
+        Storyboard.SetTargetProperty(animW, "Width");
+
+        var sb = new Storyboard();
+        sb.Children.Add(animX);
+        sb.Children.Add(animW);
+        sb.Completed += (_, _) =>
+        {
+            FilterSliderTransform.X = targetX;
+            FilterSlider.Width = targetWidth;
+        };
+        _filterSliderAnim = sb;
+        sb.Begin();
     }
 
     // ---------- 删除 / 清除 ----------
@@ -418,6 +506,14 @@ public sealed partial class MainPage : Page
             _ => _items
         };
 
+        var keyword = SearchBox?.Text?.Trim();
+        if (!string.IsNullOrEmpty(keyword))
+        {
+            query = query.Where(i =>
+                i.Title.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
+                i.ContentText.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+        }
+
         var listed = query.ToList();
         if (_selected is not null && !listed.Contains(_selected))
             Select(null);
@@ -446,9 +542,20 @@ public sealed partial class MainPage : Page
         var pending = _items.Count(i => !i.IsDone);
         var done = total - pending;
 
-        PendingFilter.Content = $"未完成 {pending}";
-        DoneFilter.Content = $"已完成 {done}";
-        AllFilter.Content = $"全部 {total}";
+        var pendingText = $"未完成 {pending}";
+        var doneText = $"已完成 {done}";
+        var allText = $"全部 {total}";
+
+        var changed = PendingFilterText.Text != pendingText
+            || DoneFilterText.Text != doneText
+            || AllFilterText.Text != allText;
+
+        PendingFilterText.Text = pendingText;
+        DoneFilterText.Text = doneText;
+        AllFilterText.Text = allText;
+
+        if (changed)
+            DispatcherQueue.TryEnqueue(() => UpdateFilterSlider(animate: false));
     }
 
     private void UpdateEmptyState()

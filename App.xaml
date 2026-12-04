@@ -8,18 +8,29 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- 主题色 #4647AE：覆盖系统强调色，所有 Accent 控件（按钮、选中指示条、焦点框等）自动跟随 -->
-            <Color x:Key="SystemAccentColor">#4647AE</Color>
-            <Color x:Key="SystemAccentColorDark1">#3C3D95</Color>
-            <Color x:Key="SystemAccentColorDark2">#32337C</Color>
-            <Color x:Key="SystemAccentColorDark3">#282963</Color>
-            <Color x:Key="SystemAccentColorLight1">#6465C2</Color>
-            <Color x:Key="SystemAccentColorLight2">#8283D0</Color>
-            <Color x:Key="SystemAccentColorLight3">#A5A6E0</Color>
+            <!-- 主题色 #7B5FE7：覆盖系统强调色，所有 Accent 控件（按钮、选中指示条、焦点框等）自动跟随 -->
+            <Color x:Key="SystemAccentColor">#7B5FE7</Color>
+            <Color x:Key="SystemAccentColorDark1">#684CD4</Color>
+            <Color x:Key="SystemAccentColorDark2">#563CBF</Color>
+            <Color x:Key="SystemAccentColorDark3">#452FA3</Color>
+            <Color x:Key="SystemAccentColorLight1">#927AEB</Color>
+            <Color x:Key="SystemAccentColorLight2">#AE9BF0</Color>
+            <Color x:Key="SystemAccentColorLight3">#CEC3F7</Color>
 
-            <!-- 页面自定义资源 -->
+            <!-- 页面设计令牌（#7B5FE7 + 黑/白/灰） -->
             <SolidColorBrush x:Key="HeroGradientBrush" Color="White" />
-            <SolidColorBrush x:Key="CardBorderBrush" Color="#E4E4EE" />
+            <SolidColorBrush x:Key="AppCanvasBrush" Color="#F7F7F9" />
+            <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SubtleSurfaceBrush" Color="#F1F1F4" />
+            <SolidColorBrush x:Key="AccentSoftBrush" Color="#F2EFFD" />
+            <SolidColorBrush x:Key="AccentBrush" Color="#7B5FE7" />
+            <SolidColorBrush x:Key="CardBorderBrush" Color="#E7E7EC" />
+            <SolidColorBrush x:Key="SubtleDividerBrush" Color="#EAEAEF" />
+            <SolidColorBrush x:Key="CardFooterDividerBrush" Color="#F1F1F5" />
+            <SolidColorBrush x:Key="InkPrimaryBrush" Color="#111114" />
+            <SolidColorBrush x:Key="InkSecondaryBrush" Color="#52525B" />
+            <SolidColorBrush x:Key="InkMutedBrush" Color="#8E8E98" />
+            <SolidColorBrush x:Key="InkSubtleBrush" Color="#A1A1AA" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

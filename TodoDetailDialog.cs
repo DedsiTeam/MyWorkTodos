@@ -21,8 +21,9 @@ public sealed class TodoDetailDialog : ContentDialog
         panel.Children.Add(new TextBlock
         {
             Text = item.Title,
-            FontSize = 18,
+            FontSize = 19,
             FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)Application.Current.Resources["InkPrimaryBrush"],
             TextWrapping = TextWrapping.Wrap
         });
         panel.Children.Add(BuildMeta(item));
@@ -39,6 +40,7 @@ public sealed class TodoDetailDialog : ContentDialog
             Content = "关闭",
             Style = (Style)Application.Current.Resources["AccentButtonStyle"],
             Width = 180,
+            CornerRadius = new CornerRadius(8),
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 4, 0, 0)
         };
@@ -68,9 +70,11 @@ public sealed class TodoDetailDialog : ContentDialog
 
         return new Border
         {
-            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 246, 246, 251)),
+            Background = (Brush)Application.Current.Resources["AppCanvasBrush"],
+            BorderBrush = (Brush)Application.Current.Resources["CardBorderBrush"],
+            BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(14, 12, 14, 12),
+            Padding = new Thickness(16, 14, 16, 14),
             Child = grid
         };
     }
@@ -84,7 +88,13 @@ public sealed class TodoDetailDialog : ContentDialog
     private static void AddField(Grid grid, int row, int column, string label, UIElement value, int columnSpan = 1)
     {
         var block = new StackPanel { Spacing = 2, HorizontalAlignment = HorizontalAlignment.Left };
-        block.Children.Add(new TextBlock { Text = label, FontSize = 11, Opacity = 0.55 });
+        block.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontSize = 11,
+            FontWeight = FontWeights.Medium,
+            Foreground = (Brush)Application.Current.Resources["InkMutedBrush"]
+        });
         block.Children.Add(value);
         Grid.SetRow(block, row);
         Grid.SetColumn(block, column);
@@ -152,7 +162,13 @@ public sealed class TodoDetailDialog : ContentDialog
     private static UIElement BuildContent(TodoItem item)
     {
         var section = new StackPanel { Spacing = 6 };
-        section.Children.Add(new TextBlock { Text = "正文", FontSize = 11, Opacity = 0.55 });
+        section.Children.Add(new TextBlock
+        {
+            Text = "正文",
+            FontSize = 11,
+            FontWeight = FontWeights.Medium,
+            Foreground = (Brush)Application.Current.Resources["InkMutedBrush"]
+        });
 
         if (string.IsNullOrEmpty(item.Content) && string.IsNullOrWhiteSpace(item.ContentText))
         {

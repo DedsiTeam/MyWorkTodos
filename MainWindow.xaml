@@ -4,27 +4,32 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="我的待办">
 
-    <!-- 窗口整体沿用 Mica 背景；固定浅色主题，保证白色卡片显示一致 -->
+    <!-- 固定浅色主题，搭配极简中性画布背景 -->
     <Window.SystemBackdrop>
         <MicaBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid RequestedTheme="Light">
+    <Grid RequestedTheme="Light" Background="{StaticResource AppCanvasBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <!-- 自绘标题栏：可拖动区域 -->
-        <Grid x:Name="AppTitleBar" Height="36" Padding="16,0,140,0">
+        <Grid x:Name="AppTitleBar" Height="44" Padding="20,0,148,0">
             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <Image Width="18" Height="18" VerticalAlignment="Center">
                     <Image.Source>
                         <BitmapImage UriSource="ms-appx:///Assets/app-icon.png" DecodePixelWidth="72" />
                     </Image.Source>
                 </Image>
-                <TextBlock Text="我的待办" FontSize="12" VerticalAlignment="Center" />
-                <TextBlock x:Name="VersionText" FontSize="11" Opacity="0.5" VerticalAlignment="Center" />
+                <TextBlock Text="我的待办" FontSize="13" FontWeight="SemiBold"
+                           Foreground="{StaticResource InkPrimaryBrush}" VerticalAlignment="Center" />
+                <Border Background="{StaticResource SubtleSurfaceBrush}" CornerRadius="4"
+                        Padding="6,2" VerticalAlignment="Center">
+                    <TextBlock x:Name="VersionText" FontSize="10"
+                               Foreground="{StaticResource InkMutedBrush}" />
+                </Border>
             </StackPanel>
         </Grid>
 

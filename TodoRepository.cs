@@ -38,6 +38,7 @@ public sealed class TodoRepository
         lock (Gate)
         {
             using var conn = Open();
+            Exec(conn, "PRAGMA journal_mode=WAL;");
             Exec(conn, """
                 CREATE TABLE IF NOT EXISTS todos (
                     id            TEXT PRIMARY KEY,          -- ULID
@@ -227,6 +228,7 @@ public sealed class TodoRepository
     {
         var conn = new SqliteConnection(ConnectionString);
         conn.Open();
+        Exec(conn, "PRAGMA synchronous=NORMAL;");
         return conn;
     }
 
