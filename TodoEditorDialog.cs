@@ -17,6 +17,7 @@ public sealed class TodoEditorDialog : ContentDialog
 
     private readonly TextBox _titleBox;
     private readonly RichEditBox _editor;
+    private readonly ComboBox _statusBox;
     private readonly ComboBox _priorityBox;
     private readonly CalendarDatePicker _dueBox;
 
@@ -50,6 +51,14 @@ public sealed class TodoEditorDialog : ContentDialog
         if (!string.IsNullOrEmpty(item.Content))
             _editor.Document.SetText(TextSetOptions.FormatRtf, item.Content);
 
+        _statusBox = new ComboBox
+        {
+            Header = "状态",
+            ItemsSource = new[] { "待处理", "进行中", "已完成" },
+            SelectedIndex = (int)item.Status,
+            CornerRadius = new CornerRadius(8),
+            Width = 140
+        };
         _priorityBox = new ComboBox
         {
             Header = "优先级",
@@ -67,6 +76,7 @@ public sealed class TodoEditorDialog : ContentDialog
         };
 
         var metaRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
+        metaRow.Children.Add(_statusBox);
         metaRow.Children.Add(_priorityBox);
         metaRow.Children.Add(_dueBox);
 
@@ -232,6 +242,12 @@ public sealed class TodoEditorDialog : ContentDialog
     public void ApplyTo(TodoItem item)
     {
         item.Title = _titleBox.Text.Trim();
+        var nextStatus = (TodoStatus)Math.Clamp(_statusBox.SelectedIndex, 0, 2);
+        if (item.Status != nextStatus)
+        {
+            item.Status = nextStatus;
+            item.CompletedAt = nextStatus == TodoStatus.Done ? DateTime.Now : null;
+        }
         item.Priority = (Priority)Math.Max(_priorityBox.SelectedIndex, 0);
         item.DueDate = _dueBox.Date?.DateTime.Date;
 

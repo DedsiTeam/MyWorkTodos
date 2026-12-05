@@ -21,6 +21,7 @@ public sealed partial class MainPage : Page
     private bool _updatingMcpSwitch;
     private TodoItem? _selected;
     private Storyboard? _filterSliderAnim;
+    private bool _isFilterAnimating;
 
     public ObservableCollection<TodoGroup> Groups { get; } = new();
 
@@ -235,8 +236,35 @@ public sealed partial class MainPage : Page
     {
         if (ItemOf(sender) is not { } item) return;
 
-        // TwoWay 绑定已更新 IsDone，这里记录完成时间并保存
+        // TwoWay 绑定已更新 IsDone（同时同步 Status），这里记录完成时间并保存
         item.CompletedAt = item.IsDone ? DateTime.Now : null;
+        Persist(() => _repo.Update(item));
+        DispatcherQueue.TryEnqueue(RefreshList);
+    }
+
+    private void OnStatusPillClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement anchor || ItemOf(anchor) is not { } item) return;
+
+        var flyout = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft };
+        foreach (var status in new[] { TodoStatus.Pending, TodoStatus.InProgress, TodoStatus.Done })
+        {
+            var menuItem = new MenuFlyoutItem
+            {
+                Text = Converters.StatusText(status),
+                Icon = item.Status == status ? new FontIcon { Glyph = "\uE73E" } : null
+            };
+            menuItem.Click += (_, _) => SetItemStatus(item, status);
+            flyout.Items.Add(menuItem);
+        }
+        flyout.ShowAt(anchor);
+    }
+
+    private void SetItemStatus(TodoItem item, TodoStatus next)
+    {
+        if (item.Status == next) return;
+        item.Status = next;
+        item.CompletedAt = next == TodoStatus.Done ? DateTime.Now : null;
         Persist(() => _repo.Update(item));
         DispatcherQueue.TryEnqueue(RefreshList);
     }
@@ -342,7 +370,11 @@ public sealed partial class MainPage : Page
 
     private void OnFilterBarLoaded(object sender, RoutedEventArgs e) => UpdateFilterSlider(animate: false);
 
-    private void OnFilterBarSizeChanged(object sender, SizeChangedEventArgs e) => UpdateFilterSlider(animate: false);
+    private void OnFilterBarSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!_isFilterAnimating)
+            UpdateFilterSlider(animate: false);
+    }
 
     private void OnFilterClick(object sender, RoutedEventArgs e)
     {
@@ -351,28 +383,36 @@ public sealed partial class MainPage : Page
         var next = (string)clicked.Tag;
         if (next == CurrentFilter) return;
 
+        var fromX = FilterSliderTransform.X;
+        var fromWidth = FilterSlider.ActualWidth > 0 ? FilterSlider.ActualWidth : FilterSlider.Width;
+
         CurrentFilter = next;
-        UpdateFilterSlider(animate: true);
+        UpdateFilterTextColors();
         RefreshList();
+
+        // 等列表刷新完成后的下一帧再启动滑块动画，避免重建卡片占用 UI 线程吞掉动画帧
+        DispatcherQueue.TryEnqueue(() => UpdateFilterSlider(animate: true, fromX, fromWidth));
     }
 
-    private void UpdateFilterSlider(bool animate)
+    private void UpdateFilterTextColors()
     {
         var activeBrush = new SolidColorBrush(Microsoft.UI.Colors.White);
         var inactiveBrush = (Brush)Application.Current.Resources["InkSecondaryBrush"];
 
         AllFilterText.Foreground = CurrentFilter == "all" ? activeBrush : inactiveBrush;
-        AllFilterText.FontWeight = CurrentFilter == "all" ? FontWeights.SemiBold : FontWeights.Medium;
-
         PendingFilterText.Foreground = CurrentFilter == "pending" ? activeBrush : inactiveBrush;
-        PendingFilterText.FontWeight = CurrentFilter == "pending" ? FontWeights.SemiBold : FontWeights.Medium;
-
+        InProgressFilterText.Foreground = CurrentFilter == "in_progress" ? activeBrush : inactiveBrush;
         DoneFilterText.Foreground = CurrentFilter == "done" ? activeBrush : inactiveBrush;
-        DoneFilterText.FontWeight = CurrentFilter == "done" ? FontWeights.SemiBold : FontWeights.Medium;
+    }
+
+    private void UpdateFilterSlider(bool animate, double? fromXOverride = null, double? fromWidthOverride = null)
+    {
+        UpdateFilterTextColors();
 
         var active = CurrentFilter switch
         {
             "all" => AllFilter,
+            "in_progress" => InProgressFilter,
             "done" => DoneFilter,
             _ => PendingFilter
         };
@@ -383,19 +423,24 @@ public sealed partial class MainPage : Page
 
         if (!animate || double.IsNaN(FilterSlider.Width) || FilterSlider.Width <= 0)
         {
+            _isFilterAnimating = false;
             _filterSliderAnim?.Stop();
+            _filterSliderAnim = null;
             FilterSlider.Width = targetWidth;
             FilterSliderTransform.X = targetX;
             return;
         }
 
-        var currentX = FilterSliderTransform.X;
-        var currentWidth = FilterSlider.ActualWidth > 0 ? FilterSlider.ActualWidth : targetWidth;
+        var currentX = fromXOverride ?? FilterSliderTransform.X;
+        var currentWidth = fromWidthOverride is > 0
+            ? fromWidthOverride.Value
+            : (FilterSlider.ActualWidth > 0 ? FilterSlider.ActualWidth : targetWidth);
+
         _filterSliderAnim?.Stop();
         FilterSliderTransform.X = currentX;
         FilterSlider.Width = currentWidth;
 
-        var duration = new Duration(TimeSpan.FromMilliseconds(220));
+        var duration = new Duration(TimeSpan.FromMilliseconds(260));
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
 
         var animX = new DoubleAnimation
@@ -424,10 +469,15 @@ public sealed partial class MainPage : Page
         sb.Children.Add(animW);
         sb.Completed += (_, _) =>
         {
+            if (!ReferenceEquals(_filterSliderAnim, sb)) return;
+            _isFilterAnimating = false;
+            _filterSliderAnim = null;
+            sb.Stop();
             FilterSliderTransform.X = targetX;
             FilterSlider.Width = targetWidth;
         };
         _filterSliderAnim = sb;
+        _isFilterAnimating = true;
         sb.Begin();
     }
 
@@ -501,8 +551,9 @@ public sealed partial class MainPage : Page
 
         IEnumerable<TodoItem> query = CurrentFilter switch
         {
-            "pending" => _items.Where(i => !i.IsDone),
-            "done" => _items.Where(i => i.IsDone),
+            "pending" => _items.Where(i => i.Status == TodoStatus.Pending),
+            "in_progress" => _items.Where(i => i.Status == TodoStatus.InProgress),
+            "done" => _items.Where(i => i.Status == TodoStatus.Done),
             _ => _items
         };
 
@@ -539,18 +590,22 @@ public sealed partial class MainPage : Page
     private void UpdateHeader()
     {
         var total = _items.Count;
-        var pending = _items.Count(i => !i.IsDone);
-        var done = total - pending;
+        var pending = _items.Count(i => i.Status == TodoStatus.Pending);
+        var inProgress = _items.Count(i => i.Status == TodoStatus.InProgress);
+        var done = _items.Count(i => i.Status == TodoStatus.Done);
 
-        var pendingText = $"未完成 {pending}";
+        var pendingText = $"待处理 {pending}";
+        var inProgressText = $"进行中 {inProgress}";
         var doneText = $"已完成 {done}";
         var allText = $"全部 {total}";
 
         var changed = PendingFilterText.Text != pendingText
+            || InProgressFilterText.Text != inProgressText
             || DoneFilterText.Text != doneText
             || AllFilterText.Text != allText;
 
         PendingFilterText.Text = pendingText;
+        InProgressFilterText.Text = inProgressText;
         DoneFilterText.Text = doneText;
         AllFilterText.Text = allText;
 
@@ -566,7 +621,8 @@ public sealed partial class MainPage : Page
 
         (EmptyIcon.Glyph, EmptyText.Text, EmptyHint.Text) = CurrentFilter switch
         {
-            "pending" when _items.Count > 0 => ("\uE930", "所有事项都已完成", "休息一下吧"),
+            "pending" when _items.Count > 0 => ("\uE930", "没有待处理的事项", "所有事项都已开始或完成"),
+            "in_progress" => ("\uE768", "没有进行中的事项", "点击卡片底部状态标签可切换为进行中"),
             "done" => ("\uE73E", "还没有已完成的事项", "完成后会出现在这里"),
             _ => ("\uE7C3", "还没有待办事项", "点击右上角“新建”添加第一条吧")
         };

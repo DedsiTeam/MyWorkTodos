@@ -59,6 +59,30 @@ public static class Converters
 
     public static Brush DoneTagTintBrush() => new SolidColorBrush(DonePillBg);
 
+    public static string StatusText(TodoStatus status) => status switch
+    {
+        TodoStatus.InProgress => "进行中",
+        TodoStatus.Done => "已完成",
+        _ => "待处理"
+    };
+
+    public static Brush StatusBrush(TodoStatus status) => new SolidColorBrush(status switch
+    {
+        TodoStatus.InProgress => Accent,
+        TodoStatus.Done => DoneText,
+        _ => InkMuted
+    });
+
+    public static Brush StatusTintBrush(TodoStatus status) => new SolidColorBrush(status switch
+    {
+        TodoStatus.InProgress => AccentTint,
+        TodoStatus.Done => DonePillBg,
+        _ => SubtlePillBg
+    });
+
+    public static string DoneToggleToolTip(bool done) =>
+        done ? "标记为待处理" : "标记为已完成";
+
     public static string CreatedText(DateTime created) =>
         created.ToString("yyyy-MM-dd HH:mm");
 

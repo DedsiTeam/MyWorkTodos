@@ -254,7 +254,7 @@ public sealed class McpServer
             ["serverInfo"] = new JsonObject { ["name"] = ServerName, ["version"] = ServerVersion },
             ["instructions"] =
                 "管理本机“我的待办”应用中的待办事项。每个事项的 id 是 26 位 ULID。" +
-                "priority 取值 low / normal / high；due_date 格式 yyyy-MM-dd。" +
+                "status 取值 pending（待处理）/ in_progress（进行中）/ done（已完成）；priority 取值 low / normal / high；due_date 格式 yyyy-MM-dd。" +
                 "list_todos 只返回纯文本和 image_count；若需查看正文内嵌的图片，请调用 get_todo（默认以 MCP image 内容块返回图片）。"
         };
     }
@@ -357,15 +357,17 @@ public sealed class McpServer
         q = status switch
         {
             "all" => q,
-            "pending" => q.Where(i => !i.IsDone),
-            "done" => q.Where(i => i.IsDone),
-            _ => throw new ToolException("status 只能是 all / pending / done")
+            "pending" => q.Where(i => i.Status == TodoStatus.Pending),
+            "in_progress" or "in-progress" or "doing" => q.Where(i => i.Status == TodoStatus.InProgress),
+            "done" => q.Where(i => i.Status == TodoStatus.Done),
+            _ => throw new ToolException("status 只能是 all / pending / in_progress / done")
         };
         if (!string.IsNullOrEmpty(keyword))
             q = q.Where(i => i.Title.Contains(keyword, StringComparison.OrdinalIgnoreCase)
                           || i.ContentText.Contains(keyword, StringComparison.OrdinalIgnoreCase));
 
         var all = q.OrderBy(i => i.IsDone)
+                   .ThenByDescending(i => i.Status == TodoStatus.InProgress)
                    .ThenByDescending(i => i.Priority)
                    .ThenBy(i => i.DueDate ?? DateTime.MaxValue)
                    .ThenBy(i => i.Id, StringComparer.Ordinal)
@@ -382,6 +384,7 @@ public sealed class McpServer
         if (string.IsNullOrEmpty(title)) throw new ToolException("title 不能为空");
 
         var item = new TodoItem { Title = title };
+        if (Str(a, "status") is { } st) ApplyStatus(item, ParseStatus(st));
         if (Str(a, "priority") is { } pr) item.Priority = ParsePriority(pr);
         if (Str(a, "due_date") is { Length: > 0 } dd) item.DueDate = ParseDate(dd);
         if (Str(a, "content") is { } content) SetContent(item, content);
@@ -408,6 +411,7 @@ public sealed class McpServer
             item.DueDate = string.IsNullOrWhiteSpace(dd) ? null : ParseDate(dd); // 传空串/null 表示清除
         }
         if (a.ContainsKey("content")) SetContent(item, Str(a, "content") ?? "");
+        if (a.ContainsKey("status")) ApplyStatus(item, ParseStatus(Str(a, "status") ?? ""));
         if (a.ContainsKey("done")) ApplyDone(item, Bool(a, "done") ?? throw new ToolException("done 必须是布尔值"));
 
         _repo.Update(item);
@@ -445,12 +449,23 @@ public sealed class McpServer
         return _repo.Get(id) ?? throw new ToolException($"找不到 id 为 {id} 的待办事项");
     }
 
-    private static void ApplyDone(TodoItem item, bool done)
+    private static void ApplyDone(TodoItem item, bool done) =>
+        ApplyStatus(item, done ? TodoStatus.Done : TodoStatus.Pending);
+
+    private static void ApplyStatus(TodoItem item, TodoStatus status)
     {
-        if (item.IsDone == done) return;
-        item.IsDone = done;
-        item.CompletedAt = done ? DateTime.Now : null;
+        if (item.Status == status) return;
+        item.Status = status;
+        item.CompletedAt = status == TodoStatus.Done ? DateTime.Now : null;
     }
+
+    private static TodoStatus ParseStatus(string s) => s.Trim().ToLowerInvariant() switch
+    {
+        "pending" or "待处理" or "0" => TodoStatus.Pending,
+        "in_progress" or "in-progress" or "doing" or "进行中" or "1" => TodoStatus.InProgress,
+        "done" or "已完成" or "2" => TodoStatus.Done,
+        _ => throw new ToolException("status 只能是 pending / in_progress / done")
+    };
 
     private static void SetContent(TodoItem item, string text)
     {
@@ -487,6 +502,7 @@ public sealed class McpServer
         ["title"] = i.Title,
         ["content"] = i.ContentText,
         ["priority"] = i.Priority switch { Priority.High => "high", Priority.Low => "low", _ => "normal" },
+        ["status"] = i.Status switch { TodoStatus.InProgress => "in_progress", TodoStatus.Done => "done", _ => "pending" },
         ["done"] = i.IsDone,
         ["due_date"] = i.DueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         ["created_at"] = i.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
@@ -525,11 +541,11 @@ public sealed class McpServer
     [
       {
         "name": "list_todos",
-        "description": "列出待办事项。默认返回全部，按“未完成优先、优先级高优先、截止日期近优先”排序。仅返回纯文本正文和 image_count，如需查看内嵌图片请调用 get_todo。",
+        "description": "列出待办事项。默认返回全部，按“进行中/待处理优先、优先级高优先、截止日期近优先”排序。仅返回纯文本正文和 image_count，如需查看内嵌图片请调用 get_todo。",
         "inputSchema": {
           "type": "object",
           "properties": {
-            "status": { "type": "string", "enum": ["all", "pending", "done"], "description": "筛选状态，默认 all" },
+            "status": { "type": "string", "enum": ["all", "pending", "in_progress", "done"], "description": "筛选状态，默认 all（pending=待处理，in_progress=进行中，done=已完成）" },
             "keyword": { "type": "string", "description": "按标题和正文关键字过滤（不区分大小写）" },
             "limit": { "type": "integer", "description": "最多返回条数，默认 50，最大 200" }
           }
@@ -555,6 +571,7 @@ public sealed class McpServer
           "properties": {
             "title": { "type": "string", "description": "标题" },
             "content": { "type": "string", "description": "纯文本正文（可选）" },
+            "status": { "type": "string", "enum": ["pending", "in_progress", "done"], "description": "状态，默认 pending（待处理）" },
             "priority": { "type": "string", "enum": ["low", "normal", "high"], "description": "优先级，默认 normal" },
             "due_date": { "type": "string", "description": "截止日期，格式 yyyy-MM-dd（可选）" }
           },
@@ -572,14 +589,15 @@ public sealed class McpServer
             "content": { "type": "string", "description": "纯文本正文" },
             "priority": { "type": "string", "enum": ["low", "normal", "high"] },
             "due_date": { "type": "string", "description": "yyyy-MM-dd；空字符串表示清除" },
-            "done": { "type": "boolean", "description": "是否已完成" }
+            "status": { "type": "string", "enum": ["pending", "in_progress", "done"], "description": "状态：pending（待处理）/ in_progress（进行中）/ done（已完成）" },
+            "done": { "type": "boolean", "description": "兼容旧参数：是否已完成（true=done，false=pending）" }
           },
           "required": ["id"]
         }
       },
       {
         "name": "set_todo_done",
-        "description": "把待办事项标记为已完成或未完成。",
+        "description": "把待办事项标记为已完成或待处理。",
         "inputSchema": {
           "type": "object",
           "properties": {

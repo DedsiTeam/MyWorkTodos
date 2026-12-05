@@ -47,6 +47,7 @@ public sealed class TodoRepository
                     content_text  TEXT NOT NULL DEFAULT '',
                     priority      INTEGER NOT NULL DEFAULT 1,
                     is_done       INTEGER NOT NULL DEFAULT 0,
+                    status        INTEGER NOT NULL DEFAULT 0,
                     created_at    TEXT NOT NULL,
                     due_date      TEXT NULL,
                     completed_at  TEXT NULL
@@ -56,7 +57,30 @@ public sealed class TodoRepository
                     value TEXT NOT NULL
                 );
                 """);
+
+            EnsureStatusColumn(conn);
         }
+    }
+
+    /// <summary>兼容旧数据库：若缺少 status 列则补齐并按 is_done 迁移历史数据。</summary>
+    private static void EnsureStatusColumn(SqliteConnection conn)
+    {
+        using var check = conn.CreateCommand();
+        check.CommandText = "PRAGMA table_info(todos);";
+        using var r = check.ExecuteReader();
+        var hasStatus = false;
+        while (r.Read())
+        {
+            if (string.Equals(r.GetString(1), "status", StringComparison.OrdinalIgnoreCase))
+            {
+                hasStatus = true;
+                break;
+            }
+        }
+        if (hasStatus) return;
+
+        Exec(conn, "ALTER TABLE todos ADD COLUMN status INTEGER NOT NULL DEFAULT 0;");
+        Exec(conn, "UPDATE todos SET status = CASE WHEN is_done != 0 THEN 2 ELSE 0 END;");
     }
 
     /// <summary>首次启动时把旧版 todos.json 导入数据库，导入后将其改名为 .migrated 保留备份。</summary>
@@ -114,7 +138,7 @@ public sealed class TodoRepository
     // ---------- 查询 ----------
 
     private const string Columns =
-        "id, title, content_rtf, content_text, priority, is_done, created_at, due_date, completed_at";
+        "id, title, content_rtf, content_text, priority, is_done, status, created_at, due_date, completed_at";
 
     public List<TodoItem> GetAll()
     {
@@ -162,7 +186,7 @@ public sealed class TodoRepository
             using var cmd = conn.CreateCommand();
             cmd.CommandText = """
                 UPDATE todos SET title = $title, content_rtf = $rtf, content_text = $text,
-                    priority = $priority, is_done = $done, due_date = $due, completed_at = $completed
+                    priority = $priority, is_done = $done, status = $status, due_date = $due, completed_at = $completed
                 WHERE id = $id
                 """;
             Bind(cmd, item);
@@ -188,7 +212,7 @@ public sealed class TodoRepository
         {
             using var conn = Open();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "DELETE FROM todos WHERE is_done = 1";
+            cmd.CommandText = "DELETE FROM todos WHERE status = 2 OR is_done = 1";
             return cmd.ExecuteNonQuery();
         }
     }
@@ -244,8 +268,8 @@ public sealed class TodoRepository
         using var cmd = conn.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = """
-            INSERT INTO todos (id, title, content_rtf, content_text, priority, is_done, created_at, due_date, completed_at)
-            VALUES ($id, $title, $rtf, $text, $priority, $done, $created, $due, $completed)
+            INSERT INTO todos (id, title, content_rtf, content_text, priority, is_done, status, created_at, due_date, completed_at)
+            VALUES ($id, $title, $rtf, $text, $priority, $done, $status, $created, $due, $completed)
             """;
         Bind(cmd, item);
         cmd.Parameters.AddWithValue("$created", item.CreatedAt.ToString("o", CultureInfo.InvariantCulture));
@@ -260,6 +284,7 @@ public sealed class TodoRepository
         cmd.Parameters.AddWithValue("$text", item.ContentText);
         cmd.Parameters.AddWithValue("$priority", (int)item.Priority);
         cmd.Parameters.AddWithValue("$done", item.IsDone ? 1 : 0);
+        cmd.Parameters.AddWithValue("$status", (int)item.Status);
         cmd.Parameters.AddWithValue("$due", item.DueDate is { } d ? d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : DBNull.Value);
         cmd.Parameters.AddWithValue("$completed", item.CompletedAt is { } c ? c.ToString("o", CultureInfo.InvariantCulture) : DBNull.Value);
     }
@@ -271,9 +296,9 @@ public sealed class TodoRepository
         Content = r.GetString(2),
         ContentText = r.GetString(3),
         Priority = (Priority)r.GetInt32(4),
-        IsDone = r.GetInt32(5) != 0,
-        CreatedAt = DateTime.Parse(r.GetString(6), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
-        DueDate = r.IsDBNull(7) ? null : DateTime.ParseExact(r.GetString(7), "yyyy-MM-dd", CultureInfo.InvariantCulture),
-        CompletedAt = r.IsDBNull(8) ? null : DateTime.Parse(r.GetString(8), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
+        Status = (TodoStatus)Math.Clamp(r.GetInt32(6), 0, 2),
+        CreatedAt = DateTime.Parse(r.GetString(7), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+        DueDate = r.IsDBNull(8) ? null : DateTime.ParseExact(r.GetString(8), "yyyy-MM-dd", CultureInfo.InvariantCulture),
+        CompletedAt = r.IsDBNull(9) ? null : DateTime.Parse(r.GetString(9), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
     };
 }

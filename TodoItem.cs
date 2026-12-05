@@ -12,10 +12,17 @@ public enum Priority
     High = 2
 }
 
+public enum TodoStatus
+{
+    Pending = 0,
+    InProgress = 1,
+    Done = 2
+}
+
 public class TodoItem : INotifyPropertyChanged
 {
     private string _title = "";
-    private bool _isDone;
+    private TodoStatus _status = TodoStatus.Pending;
     private Priority _priority = Priority.Normal;
     private DateTime? _dueDate;
 
@@ -28,10 +35,24 @@ public class TodoItem : INotifyPropertyChanged
         set => Set(ref _title, value);
     }
 
+    public TodoStatus Status
+    {
+        get => _status;
+        set
+        {
+            if (_status == value) return;
+            var wasDone = _status == TodoStatus.Done;
+            _status = value;
+            Raise(nameof(Status));
+            if (wasDone != (_status == TodoStatus.Done))
+                Raise(nameof(IsDone));
+        }
+    }
+
     public bool IsDone
     {
-        get => _isDone;
-        set => Set(ref _isDone, value);
+        get => _status == TodoStatus.Done;
+        set => Status = value ? TodoStatus.Done : TodoStatus.Pending;
     }
 
     public Priority Priority

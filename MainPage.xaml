@@ -5,6 +5,94 @@
     xmlns:local="using:MyWorkTodos"
     Background="{StaticResource AppCanvasBrush}">
 
+    <Page.Resources>
+        <!-- 圆形“完成”切换按钮：默认浅灰圆环+淡对勾，悬停高亮主题紫，完成后实心紫底+白对勾 -->
+        <Style x:Key="CompleteToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="MinWidth" Value="22" />
+            <Setter Property="MinHeight" Value="22" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="IsThreeState" Value="False" />
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="RootBorder"
+                                Width="22" Height="22"
+                                CornerRadius="11"
+                                Background="Transparent"
+                                BorderBrush="#C8C8D2"
+                                BorderThickness="1.5">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="RootBorder.Background" Value="{StaticResource AccentSoftBrush}" />
+                                            <Setter Target="RootBorder.BorderBrush" Value="{StaticResource AccentBrush}" />
+                                            <Setter Target="CheckGlyph.Foreground" Value="{StaticResource AccentBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="RootBorder.Background" Value="#E4DDFB" />
+                                            <Setter Target="RootBorder.BorderBrush" Value="#684CD4" />
+                                            <Setter Target="CheckGlyph.Foreground" Value="#684CD4" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="RootBorder.Opacity" Value="0.4" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Checked">
+                                        <VisualState.Setters>
+                                            <Setter Target="RootBorder.Background" Value="{StaticResource AccentBrush}" />
+                                            <Setter Target="RootBorder.BorderBrush" Value="{StaticResource AccentBrush}" />
+                                            <Setter Target="CheckGlyph.Foreground" Value="#FFFFFF" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="CheckedPointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="RootBorder.Background" Value="#684CD4" />
+                                            <Setter Target="RootBorder.BorderBrush" Value="#684CD4" />
+                                            <Setter Target="CheckGlyph.Foreground" Value="#FFFFFF" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="CheckedPressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="RootBorder.Background" Value="#563CBF" />
+                                            <Setter Target="RootBorder.BorderBrush" Value="#563CBF" />
+                                            <Setter Target="CheckGlyph.Foreground" Value="#FFFFFF" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="CheckedDisabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="RootBorder.Background" Value="{StaticResource AccentBrush}" />
+                                            <Setter Target="RootBorder.BorderBrush" Value="{StaticResource AccentBrush}" />
+                                            <Setter Target="CheckGlyph.Foreground" Value="#FFFFFF" />
+                                            <Setter Target="RootBorder.Opacity" Value="0.4" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <FontIcon x:Name="CheckGlyph"
+                                      Glyph="&#xE73E;"
+                                      FontSize="11"
+                                      FontWeight="Bold"
+                                      Foreground="#D0D0DA"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+
     <Grid PreviewKeyDown="OnListKeyDown">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -53,21 +141,28 @@
                                     VerticalAlignment="Stretch" VerticalContentAlignment="Center"
                                     Padding="14,0,14,2"
                                     Background="Transparent" BorderThickness="0">
-                                <TextBlock x:Name="AllFilterText" Text="全部" FontSize="13" VerticalAlignment="Center" />
+                                <TextBlock x:Name="AllFilterText" Text="全部" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" />
                             </Button>
                             <Button x:Name="PendingFilter" Tag="pending"
                                     Click="OnFilterClick" CornerRadius="7" MinHeight="0"
                                     VerticalAlignment="Stretch" VerticalContentAlignment="Center"
                                     Padding="14,0,14,2"
                                     Background="Transparent" BorderThickness="0">
-                                <TextBlock x:Name="PendingFilterText" Text="未完成" FontSize="13" VerticalAlignment="Center" />
+                                <TextBlock x:Name="PendingFilterText" Text="待处理" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" />
+                            </Button>
+                            <Button x:Name="InProgressFilter" Tag="in_progress"
+                                    Click="OnFilterClick" CornerRadius="7" MinHeight="0"
+                                    VerticalAlignment="Stretch" VerticalContentAlignment="Center"
+                                    Padding="14,0,14,2"
+                                    Background="Transparent" BorderThickness="0">
+                                <TextBlock x:Name="InProgressFilterText" Text="进行中" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" />
                             </Button>
                             <Button x:Name="DoneFilter" Tag="done"
                                     Click="OnFilterClick" CornerRadius="7" MinHeight="0"
                                     VerticalAlignment="Stretch" VerticalContentAlignment="Center"
                                     Padding="14,0,14,2"
                                     Background="Transparent" BorderThickness="0">
-                                <TextBlock x:Name="DoneFilterText" Text="已完成" FontSize="13" VerticalAlignment="Center" />
+                                <TextBlock x:Name="DoneFilterText" Text="已完成" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" />
                             </Button>
                         </StackPanel>
                     </Grid>
@@ -185,7 +280,7 @@
                                                         <RowDefinition Height="Auto" />
                                                     </Grid.RowDefinitions>
 
-                                                    <!-- 第一行：复选框 · 标题 · 详情 · 编辑 · 删除 -->
+                                                    <!-- 第一行：完成按钮 · 标题 · 详情 · 编辑 · 删除 -->
                                                     <Grid Grid.Row="0" ColumnSpacing="6">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="Auto" />
@@ -195,11 +290,14 @@
                                                             <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
 
-                                                        <Viewbox Grid.Column="0" Width="22" Height="22" VerticalAlignment="Center">
-                                                            <CheckBox MinWidth="0" Padding="0"
+                                                        <ToggleButton Grid.Column="0"
+                                                                      Style="{StaticResource CompleteToggleStyle}"
+                                                                      Margin="0,0,2,0"
                                                                       IsChecked="{x:Bind IsDone, Mode=TwoWay}"
-                                                                      Click="OnToggleClick" />
-                                                        </Viewbox>
+                                                                      Click="OnToggleClick"
+                                                                      DoubleTapped="OnSuppressDoubleTap"
+                                                                      AutomationProperties.Name="{x:Bind local:Converters.DoneToggleToolTip(IsDone), Mode=OneWay}"
+                                                                      ToolTipService.ToolTip="{x:Bind local:Converters.DoneToggleToolTip(IsDone), Mode=OneWay}" />
 
                                                         <TextBlock Grid.Column="1" Text="{x:Bind Title, Mode=OneWay}"
                                                                    FontSize="15" FontWeight="SemiBold"
@@ -279,12 +377,19 @@
                                                                                Foreground="{x:Bind local:Converters.PriorityBrush(Priority), Mode=OneWay}" />
                                                                 </Border>
 
-                                                                <Border CornerRadius="5" Padding="7,2" VerticalAlignment="Center"
-                                                                        Background="{x:Bind local:Converters.DoneTagTintBrush(), Mode=OneTime}"
-                                                                        Visibility="{x:Bind local:Converters.DoneTagVisibility(IsDone), Mode=OneWay}">
-                                                                    <TextBlock Text="已完成" FontSize="11" FontWeight="SemiBold"
-                                                                               Foreground="{x:Bind local:Converters.DoneTagBrush(), Mode=OneTime}" />
-                                                                </Border>
+                                                                <Button Click="OnStatusPillClick" DoubleTapped="OnSuppressDoubleTap"
+                                                                        Padding="7,2" MinHeight="0" MinWidth="0" CornerRadius="5"
+                                                                        BorderThickness="0" VerticalAlignment="Center"
+                                                                        Background="{x:Bind local:Converters.StatusTintBrush(Status), Mode=OneWay}"
+                                                                        ToolTipService.ToolTip="点击切换状态">
+                                                                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                                                        <Ellipse Width="5" Height="5" VerticalAlignment="Center"
+                                                                                 Fill="{x:Bind local:Converters.StatusBrush(Status), Mode=OneWay}" />
+                                                                        <TextBlock Text="{x:Bind local:Converters.StatusText(Status), Mode=OneWay}"
+                                                                                   FontSize="11" FontWeight="SemiBold"
+                                                                                   Foreground="{x:Bind local:Converters.StatusBrush(Status), Mode=OneWay}" />
+                                                                    </StackPanel>
+                                                                </Button>
 
                                                                 <Border CornerRadius="5" Padding="6,2" VerticalAlignment="Center"
                                                                         Background="{x:Bind local:Converters.DueTintBrush(DueDate, IsDone), Mode=OneWay}"

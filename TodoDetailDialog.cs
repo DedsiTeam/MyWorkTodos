@@ -56,7 +56,10 @@ public sealed class TodoDetailDialog : ContentDialog
         for (var i = 0; i < 4; i++)
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        AddField(grid, 0, 0, "状态", Value(item.IsDone ? "已完成" : "未完成"));
+        AddField(grid, 0, 0, "状态", Value(
+            Converters.StatusText(item.Status),
+            Converters.StatusBrush(item.Status),
+            semiBold: item.Status == TodoStatus.InProgress));
         AddField(grid, 0, 1, "优先级", Value(Converters.PriorityText(item.Priority), Converters.PriorityBrush(item.Priority), semiBold: true));
         AddField(grid, 1, 0, "截止日期", DueValue(item));
         AddField(grid, 1, 1, "创建时间", Value(item.CreatedAt.ToString("yyyy-MM-dd HH:mm")));
