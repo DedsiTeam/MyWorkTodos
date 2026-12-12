@@ -52,7 +52,7 @@ public sealed class TrayIcon : IDisposable
             uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP,
             uCallbackMessage = WM_APP_TRAY,
             hIcon = _hIcon,
-            szTip = "我的待办",
+            szTip = "MyWorkTodos",
         };
         _added = Shell_NotifyIconW(NIM_ADD, ref data);
     }

@@ -5,7 +5,7 @@
   #define AppVersion "0.0.1"
 #endif
 
-#define AppName "我的待办"
+#define AppName "MyWorkTodos"
 #define AppExe  "MyWorkTodos.exe"
 
 [Setup]

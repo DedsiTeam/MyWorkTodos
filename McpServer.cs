@@ -253,7 +253,7 @@ public sealed class McpServer
             ["capabilities"] = new JsonObject { ["tools"] = new JsonObject { ["listChanged"] = false } },
             ["serverInfo"] = new JsonObject { ["name"] = ServerName, ["version"] = ServerVersion },
             ["instructions"] =
-                "管理本机“我的待办”应用中的待办事项。每个事项的 id 是 26 位 ULID。" +
+                "管理本机“MyWorkTodos”应用中的待办事项。每个事项的 id 是 26 位 ULID。" +
                 "status 取值 pending（待处理）/ in_progress（进行中）/ done（已完成）；priority 取值 low / normal / high；due_date 格式 yyyy-MM-dd。" +
                 "list_todos 只返回纯文本和 image_count；若需查看正文内嵌的图片，请调用 get_todo（默认以 MCP image 内容块返回图片）。"
         };

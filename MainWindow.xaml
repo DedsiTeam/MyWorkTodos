@@ -2,7 +2,7 @@
     x:Class="MyWorkTodos.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="我的待办">
+    Title="MyWorkTodos">
 
     <!-- 固定浅色主题，搭配极简中性画布背景 -->
     <Window.SystemBackdrop>
@@ -23,7 +23,7 @@
                         <BitmapImage UriSource="ms-appx:///Assets/app-icon.png" DecodePixelWidth="72" />
                     </Image.Source>
                 </Image>
-                <TextBlock Text="我的待办" FontSize="13" FontWeight="SemiBold"
+                <TextBlock Text="MyWorkTodos" FontSize="13" FontWeight="SemiBold"
                            Foreground="{StaticResource InkPrimaryBrush}" VerticalAlignment="Center" />
                 <Border Background="{StaticResource SubtleSurfaceBrush}" CornerRadius="4"
                         Padding="6,2" VerticalAlignment="Center">

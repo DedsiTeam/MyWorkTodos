@@ -1,4 +1,4 @@
-# 我的待办（MyWorkTodos）
+# MyWorkTodos
 
 一个 Windows 原生的待办事项应用，使用 **WinUI 3** 开发，支持富文本与图片内容，并内置可开关的**本机 MCP 服务**，让 Codex、Antigravity、Grok Build 等 AI 应用可以直接读写你的待办。
 

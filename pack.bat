@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title 打包 我的待办
+title 打包 MyWorkTodos
 cd /d "%~dp0"
 
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0pack.ps1"
