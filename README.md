@@ -106,15 +106,22 @@ dotnet build
 
 ```text
 App.xaml(.cs)            应用入口、单实例、托盘与窗口生命周期
-MainWindow.xaml(.cs)     主窗口（自绘标题栏、Mica 背景）
-MainPage.xaml(.cs)       主界面：筛选、卡片列表、MCP 开关与弹窗
-TodoEditorDialog.cs      新建 / 编辑对话框（富文本编辑器）
-TodoItem.cs              待办数据模型
-TodoRepository.cs        SQLite 数据访问
-McpServer.cs             本机 MCP 服务
-TrayIcon.cs              系统托盘（Win32 实现）
-RtfImages.cs             从 RTF 中提取图片与缩略图
-Converters.cs            界面绑定用的转换函数
+Views\
+  MainWindow.xaml(.cs)   主窗口（自绘标题栏、Mica 背景）
+  MainPage.xaml(.cs)     主界面、筛选、卡片列表与 MCP 开关
+  Converters.cs          界面绑定用的转换函数
+  Dialogs\
+    TodoDetailDialog.cs  待办详情
+    TodoEditorDialog.cs  新建与编辑待办（富文本编辑器）
+Models\
+  TodoItem.cs            待办数据模型
+  TodoGroup.cs           待办列表分组
+Data\
+  TodoRepository.cs      SQLite 数据访问
+Services\
+  McpServer.cs           本机 MCP 服务
+  TrayIcon.cs            系统托盘（Win32 实现）
+  RtfImages.cs           从 RTF 中提取图片与缩略图
 Assets\                  应用图标（app-icon.png、app.ico）
 installer\               安装包脚本（Inno Setup）
 tools\make-icon.ps1      重新生成应用图标
