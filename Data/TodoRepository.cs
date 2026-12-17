@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using static MyWorkTodos.AppDatabase;
 
 namespace MyWorkTodos;
 
@@ -10,23 +11,13 @@ public sealed class TodoRepository
     private static readonly object Gate = new();
 
     /// <summary>数据目录。默认 %AppData%\MyWorkTodos，可用环境变量 MYWORKTODOS_DATA_DIR 覆盖（便携 / 测试用）。</summary>
-    public static string DataDir { get; } =
-        Environment.GetEnvironmentVariable("MYWORKTODOS_DATA_DIR") is { Length: > 0 } custom
-            ? custom
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MyWorkTodos");
+    public static string DataDir => AppDatabase.DataDir;
 
-    public static string DbPath { get; } = Path.Combine(DataDir, "todos.db");
+    public static string DbPath => AppDatabase.DbPath;
     private static string LegacyJsonPath { get; } = Path.Combine(DataDir, "todos.json");
-
-    private static string ConnectionString => new SqliteConnectionStringBuilder
-    {
-        DataSource = DbPath,
-        DefaultTimeout = 15
-    }.ToString();
 
     public TodoRepository()
     {
-        Directory.CreateDirectory(DataDir);
         Initialize();
         MigrateFromJson();
     }
@@ -248,13 +239,6 @@ public sealed class TodoRepository
 
     public static string NormalizeId(string id) => id.Trim().ToUpperInvariant();
 
-    private static SqliteConnection Open()
-    {
-        var conn = new SqliteConnection(ConnectionString);
-        conn.Open();
-        Exec(conn, "PRAGMA synchronous=NORMAL;");
-        return conn;
-    }
 
     private static void Exec(SqliteConnection conn, string sql)
     {

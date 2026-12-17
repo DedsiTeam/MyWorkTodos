@@ -16,8 +16,13 @@
         </Grid.RowDefinitions>
 
         <!-- 自绘标题栏：可拖动区域 -->
-        <Grid x:Name="AppTitleBar" Height="44" Padding="20,0,148,0">
-            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Grid x:Name="AppTitleBar" Height="44">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" MinWidth="148" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="20,0,8,0">
                 <Image Width="18" Height="18" VerticalAlignment="Center">
                     <Image.Source>
                         <BitmapImage UriSource="ms-appx:///Assets/app-icon.png" DecodePixelWidth="72" />
@@ -31,8 +36,16 @@
                                Foreground="{StaticResource InkMutedBrush}" />
                 </Border>
             </StackPanel>
+            <SelectorBar x:Name="Modules" Grid.Column="1" VerticalAlignment="Center">
+                <SelectorBarItem Text="待办事项" IsSelected="True">
+                    <SelectorBarItem.Icon><FontIcon Glyph="&#xE8FD;" /></SelectorBarItem.Icon>
+                </SelectorBarItem>
+                <SelectorBarItem x:Name="CanvasTab" Text="无限画布">
+                    <SelectorBarItem.Icon><FontIcon Glyph="&#xECAA;" /></SelectorBarItem.Icon>
+                </SelectorBarItem>
+            </SelectorBar>
         </Grid>
-
         <Frame x:Name="RootFrame" Grid.Row="1" />
+        <Frame x:Name="CanvasFrame" Grid.Row="1" Visibility="Collapsed" />
     </Grid>
 </Window>

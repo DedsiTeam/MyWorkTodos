@@ -56,7 +56,13 @@ Compress-Archive -Path (Join-Path $outDir '*') -DestinationPath $zipPath -Compre
 
 # ---------- 5. 安装包（Inno Setup） ----------
 function Find-Iscc {
-    $cmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+    # 优先使用当前用户安装的 Inno Setup 7，避免 PATH 中的旧版本抢先命中。
+    foreach ($root in @("$env:LOCALAPPDATA\Programs", $env:ProgramFiles, ${env:ProgramFiles(x86)})) {
+        if (-not $root) { continue }
+        $compiler = Join-Path $root 'Inno Setup 7\ISCC.exe'
+        if (Test-Path -LiteralPath $compiler -PathType Leaf) { return $compiler }
+    }
+    $cmd = Get-Command ISCC.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($cmd) { return $cmd.Source }
     $candidates = @(
         "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
@@ -77,12 +83,13 @@ if (-not $iscc) {
 }
 $setupPath = $null
 if ($iscc) {
+    Write-Host "安装包编译器: $iscc"
     $version = ([xml](Get-Content (Join-Path $PSScriptRoot 'MyWorkTodos.csproj') -Raw -Encoding UTF8)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1   # 版本号统一在 csproj 的 <Version> 中维护
     & $iscc "/DAppVersion=$version" (Join-Path $PSScriptRoot 'installer\setup.iss')
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup 编译失败（退出码 $LASTEXITCODE）" }
     $setupPath = Join-Path $distRoot "MyWorkTodos-Setup-$version.exe"
 } else {
-    Write-Host '未能安装 Inno Setup，已跳过安装包。请从 https://jrsoftware.org/isdl.php 手动安装 Inno Setup 6 后重试。' -ForegroundColor Yellow
+    Write-Host '未找到安装包编译器，已跳过安装包。请从 https://jrsoftware.org/isdl.php 手动安装 Inno Setup 7 后重试。' -ForegroundColor Yellow
 }
 
 $size = (Get-ChildItem $outDir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
