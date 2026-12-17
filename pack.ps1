@@ -35,7 +35,7 @@ Get-ChildItem $distRoot -Filter 'MyWorkTodos-Setup-*.exe' -File -ErrorAction Sil
 New-Item -ItemType Directory -Force $distRoot | Out-Null
 
 Step '编译并发布（Release / win-x64 / 自包含，目标机器无需安装 .NET 或 Windows App SDK）'
-& dotnet publish MyWorkTodos.csproj -c Release -r win-x64 --self-contained true -nologo -o $outDir
+& dotnet publish src\MyWorkTodos.App\MyWorkTodos.App.csproj -c Release -r win-x64 --self-contained true -nologo -o $outDir
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish 失败（退出码 $LASTEXITCODE）" }
 
 # 只保留中文 / 英文的界面资源，删除其余语言文件夹以减小体积
@@ -84,7 +84,7 @@ if (-not $iscc) {
 $setupPath = $null
 if ($iscc) {
     Write-Host "安装包编译器: $iscc"
-    $version = ([xml](Get-Content (Join-Path $PSScriptRoot 'MyWorkTodos.csproj') -Raw -Encoding UTF8)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1   # 版本号统一在 csproj 的 <Version> 中维护
+    $version = ([xml](Get-Content (Join-Path $PSScriptRoot 'src\MyWorkTodos.App\MyWorkTodos.App.csproj') -Raw -Encoding UTF8)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1   # 版本号统一在 csproj 的 <Version> 中维护
     & $iscc "/DAppVersion=$version" (Join-Path $PSScriptRoot 'installer\setup.iss')
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup 编译失败（退出码 $LASTEXITCODE）" }
     $setupPath = Join-Path $distRoot "MyWorkTodos-Setup-$version.exe"

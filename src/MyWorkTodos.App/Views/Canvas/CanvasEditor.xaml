@@ -1,0 +1,661 @@
+<UserControl
+    x:Class="MyWorkTodos.CanvasEditor"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="True">
+    <UserControl.Resources>
+        <Style x:Key="Tool" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+        <Style x:Key="PanelStyle" TargetType="Border">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="5" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+    </UserControl.Resources>
+    <Grid RowDefinitions="Auto,*">
+        <InfoBar x:Name="ErrorBar" Grid.Row="0" Severity="Error" Title="保存失败" IsClosable="False">
+            <InfoBar.ActionButton><Button Click="Retry" Content="重试" /></InfoBar.ActionButton>
+        </InfoBar>
+        <Grid Grid.Row="1" Background="#FCFCFE">
+            <Grid x:Name="Surface" Background="Transparent" SizeChanged="SurfaceChanged"
+                  PointerPressed="Press" PointerMoved="MovePointer" PointerReleased="Release"
+                  PointerCaptureLost="Lost" PointerCanceled="Lost" PointerWheelChanged="Wheel"
+                  DoubleTapped="DoubleClick" RightTapped="RightClick">
+                <Canvas IsHitTestVisible="False">
+                    <Path x:Name="Dots" Fill="#DADAE6" />
+                    <Canvas x:Name="Links" />
+                    <Canvas x:Name="WorldLayer">
+                        <Canvas.RenderTransform>
+                            <CompositeTransform x:Name="WorldTransform" />
+                        </Canvas.RenderTransform>
+                        <Canvas x:Name="Nodes" />
+                    </Canvas>
+                    <Canvas x:Name="Guides" />
+                    <Rectangle x:Name="Marquee" Visibility="Collapsed" Fill="#147B5FE7"
+                               Stroke="{StaticResource AccentBrush}" StrokeThickness="1" />
+                    <Canvas x:Name="Handles" />
+                </Canvas>
+            </Grid>
+            <StackPanel x:Name="Welcome" VerticalAlignment="Center" HorizontalAlignment="Center"
+                        Spacing="8" IsHitTestVisible="False">
+                <TextBlock Text="双击空白处添加便签" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                <TextBlock Text="滚轮缩放 · 按住空格拖动画布" Foreground="{StaticResource InkSecondaryBrush}" />
+            </StackPanel>
+            <!-- 左上角悬浮标题胶囊 -->
+            <Border Style="{StaticResource PanelStyle}" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Margin="14,12,0,0" Padding="4" CornerRadius="10">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Style="{StaticResource Tool}" Width="30" Height="30" CornerRadius="7"
+                            Click="Back" ToolTipService.ToolTip="返回画布列表">
+                        <FontIcon Glyph="&#xE72B;" FontSize="14" />
+                    </Button>
+                    <Rectangle Width="1" Height="16" Fill="{StaticResource CardBorderBrush}" />
+                    <TextBlock x:Name="TitleLabel" VerticalAlignment="Center" FontSize="14"
+                               FontWeight="SemiBold" MaxWidth="220" TextTrimming="CharacterEllipsis"
+                               Margin="4,0,2,0" />
+                    <TextBlock x:Name="Status" VerticalAlignment="Center" Margin="2,0,8,0"
+                               Foreground="{StaticResource InkSecondaryBrush}" FontSize="11" Text="已保存" />
+                </StackPanel>
+            </Border>
+            <!-- 右上角悬浮操作胶囊 -->
+            <Border Style="{StaticResource PanelStyle}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                    Margin="0,12,14,0" Padding="4" CornerRadius="10">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <Button x:Name="UndoButton" Style="{StaticResource Tool}" Width="30" Height="30" CornerRadius="7"
+                            Tag="Undo" ToolTipService.ToolTip="撤销 (Ctrl+Z)" Click="CommandClick">
+                        <FontIcon Glyph="&#xE7A7;" FontSize="14" />
+                    </Button>
+                    <Button x:Name="RedoButton" Style="{StaticResource Tool}" Width="30" Height="30" CornerRadius="7"
+                            Tag="Redo" ToolTipService.ToolTip="重做 (Ctrl+Y)" Click="CommandClick">
+                        <FontIcon Glyph="&#xE7A6;" FontSize="14" />
+                    </Button>
+                    <Rectangle Width="1" Height="16" Fill="{StaticResource CardBorderBrush}" Margin="2,0" />
+                    <Button x:Name="EditButton" Style="{StaticResource Tool}" Width="30" Height="30" CornerRadius="7"
+                            Tag="Edit" ToolTipService.ToolTip="编辑文字 (F2)" Click="CommandClick">
+                        <FontIcon Glyph="&#xE70F;" FontSize="14" />
+                    </Button>
+                    <Button x:Name="DeleteButton" Style="{StaticResource Tool}" Width="30" Height="30" CornerRadius="7"
+                            Tag="Delete" ToolTipService.ToolTip="删除选中元素 (Delete)" Click="CommandClick">
+                        <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                    </Button>
+                    <Rectangle Width="1" Height="16" Fill="{StaticResource CardBorderBrush}" Margin="2,0" />
+                    <Button x:Name="ExportButton" Style="{StaticResource Tool}" Width="30" Height="30" CornerRadius="7"
+                            ToolTipService.ToolTip="导出画布" AutomationProperties.Name="导出画布">
+                        <FontIcon Glyph="&#xE896;" FontSize="14" />
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuFlyoutItem Text="导出静态图片 (PNG)" Click="ExportImageClick">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE91B;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem Text="导出动态网页 (HTML)" Click="ExportHtmlClick">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE774;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </Border>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Stretch"
+                        Margin="14,58,0,14" Spacing="10">
+                <Border x:Name="ShapeDrawer" Visibility="Collapsed" Style="{StaticResource PanelStyle}"
+                        Width="252" Padding="12,10" VerticalAlignment="Stretch">
+                    <Grid RowDefinitions="Auto,*" RowSpacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="图形库" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Style="{StaticResource Tool}" Width="30" Height="30"
+                                    Click="CloseShapeDrawerClick" ToolTipService.ToolTip="收起图形库">
+                                <FontIcon Glyph="&#xE711;" FontSize="12" />
+                            </Button>
+                        </Grid>
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="ShapeLibraryHost" Spacing="12" Padding="0,0,4,6" />
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+                <Border x:Name="TodoDrawer" Visibility="Collapsed" Style="{StaticResource PanelStyle}"
+                        Width="280" Padding="12,10" VerticalAlignment="Stretch">
+                    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2">
+                            <TextBlock Text="待办事项" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Style="{StaticResource Tool}" Width="30" Height="30"
+                                    Click="RefreshTodosClick" ToolTipService.ToolTip="刷新待办">
+                                <FontIcon Glyph="&#xE72C;" FontSize="12" />
+                            </Button>
+                            <Button Grid.Column="2" Style="{StaticResource Tool}" Width="30" Height="30"
+                                    Click="CloseTodoDrawerClick" ToolTipService.ToolTip="收起待办">
+                                <FontIcon Glyph="&#xE711;" FontSize="12" />
+                            </Button>
+                        </Grid>
+                        <StackPanel x:Name="TodoFilterBar" Grid.Row="1" Orientation="Horizontal" Spacing="4">
+                            <Button Tag="pending" Click="TodoFilterClick" Content="待处理" Height="26" Padding="8,0"
+                                    FontSize="12" CornerRadius="6" Style="{StaticResource SubtleButtonStyle}" />
+                            <Button Tag="in_progress" Click="TodoFilterClick" Content="进行中" Height="26" Padding="8,0"
+                                    FontSize="12" CornerRadius="6" Style="{StaticResource SubtleButtonStyle}" />
+                            <Button Tag="done" Click="TodoFilterClick" Content="已完成" Height="26" Padding="8,0"
+                                    FontSize="12" CornerRadius="6" Style="{StaticResource SubtleButtonStyle}" />
+                            <Button Tag="all" Click="TodoFilterClick" Content="全部" Height="26" Padding="8,0"
+                                    FontSize="12" CornerRadius="6" Style="{StaticResource SubtleButtonStyle}" />
+                        </StackPanel>
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="TodoDrawerList" Spacing="8" Padding="0,0,4,6" />
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource PanelStyle}" VerticalAlignment="Center">
+                    <ScrollViewer VerticalScrollBarVisibility="Hidden">
+                        <StackPanel x:Name="Tools" Spacing="4">
+                            <Button Style="{StaticResource Tool}" Tag="Select" ToolTipService.ToolTip="选择 / 框选 (V)"
+                                    Click="ToolClick"><FontIcon Glyph="&#xE8B0;" FontSize="17" /></Button>
+                            <Button Style="{StaticResource Tool}" Tag="Pan" ToolTipService.ToolTip="移动画布 (H)"
+                                    Click="ToolClick"><FontIcon Glyph="&#xE7C9;" FontSize="17" /></Button>
+                            <Button x:Name="ContainersButton" Style="{StaticResource Tool}" Tag="Containers"
+                                    ToolTipService.ToolTip="容器 / 画板 / 泳道">
+                                <Path Width="18" Height="18" StrokeThickness="1.6"
+                                      Stroke="{StaticResource InkPrimaryBrush}"
+                                      Data="M4,1 V17 M14,1 V17 M1,4 H17 M1,14 H17" />
+                                <Button.Flyout>
+                                    <Flyout x:Name="ContainerFlyout" Placement="Right">
+                                        <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto">
+                                            <StackPanel x:Name="ContainerFlyoutHost" Width="228" Spacing="12" Padding="2" />
+                                        </ScrollViewer>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                            <Button x:Name="ShapesDrawerButton" Style="{StaticResource Tool}" Tag="Shapes"
+                                    ToolTipService.ToolTip="图形库 (R)" Click="ToggleShapeDrawerClick">
+                                <Path Width="18" Height="18" StrokeThickness="1.6"
+                                      Stroke="{StaticResource InkPrimaryBrush}"
+                                      Data="M2,2 H10 V10 H2 Z M12,7 A4.5,4.5 0 1 1 11.99,7 Z" />
+                            </Button>
+                            <Button x:Name="TodosDrawerButton" Style="{StaticResource Tool}" Tag="Todos"
+                                    ToolTipService.ToolTip="待办事项（拖入画布）" Click="ToggleTodoDrawerClick">
+                                <FontIcon Glyph="&#xE762;" FontSize="17" />
+                            </Button>
+                            <Button Style="{StaticResource Tool}" Tag="Note" ToolTipService.ToolTip="便签 (N)"
+                                    Click="ToolClick"><FontIcon Glyph="&#xE70B;" FontSize="17" /></Button>
+                            <Button Style="{StaticResource Tool}" Tag="Text" ToolTipService.ToolTip="文字 (T)"
+                                    Click="ToolClick"><FontIcon Glyph="&#xE8D2;" FontSize="17" /></Button>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </StackPanel>
+            <StackPanel x:Name="SelectionToolbar" HorizontalAlignment="Left" VerticalAlignment="Top" Spacing="6"
+                        SizeChanged="SelectionToolbarChanged">
+                <StackPanel.RenderTransform>
+                    <TranslateTransform x:Name="SelectionToolbarOffset" />
+                </StackPanel.RenderTransform>
+                <Border x:Name="StylePanel" Visibility="Collapsed" Style="{StaticResource PanelStyle}"
+                        HorizontalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button x:Name="FillColorButton" Style="{StaticResource Tool}"
+                                ToolTipService.ToolTip="背景颜色" AutomationProperties.Name="背景颜色">
+                            <Grid Width="20" Height="20">
+                                <Border x:Name="FillSwatch" CornerRadius="6"
+                                        BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1.5" />
+                                <Line x:Name="FillSlash" Visibility="Collapsed" X1="3" Y1="17" X2="17" Y2="3"
+                                      Stroke="#C83E32" StrokeThickness="1.8" />
+                            </Grid>
+                            <Button.Flyout>
+                                <Flyout x:Name="FillFlyout" Placement="Bottom" Opening="FillFlyoutOpening">
+                                    <StackPanel Spacing="10" Width="216">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Text="背景颜色" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <Button Content="无填充" Click="TransparentFillClick"
+                                                    Style="{StaticResource SubtleButtonStyle}" Height="28" Padding="8,0"
+                                                    CornerRadius="6" FontSize="12" Grid.Column="1" />
+                                        </Grid>
+                                        <Grid x:Name="FillPresetGrid"
+                                              ColumnDefinitions="*,*,*,*,*,*" RowDefinitions="Auto,Auto"
+                                              ColumnSpacing="6" RowSpacing="6" />
+                                        <TextBlock x:Name="RecentFillLabel" Text="最近使用" FontSize="12"
+                                                   Foreground="{StaticResource InkSecondaryBrush}" Visibility="Collapsed" />
+                                        <StackPanel x:Name="RecentFillPanel" Orientation="Horizontal" Spacing="6"
+                                                    Visibility="Collapsed" />
+                                        <Rectangle Height="1" Fill="{StaticResource CardBorderBrush}" />
+                                        <Button Content="自定义颜色..." Click="ToggleFillCustomClick"
+                                                HorizontalAlignment="Stretch" Style="{StaticResource SubtleButtonStyle}"
+                                                Height="32" CornerRadius="8" />
+                                        <StackPanel x:Name="FillCustomPanel" Visibility="Collapsed" Spacing="8">
+                                            <ColorPicker x:Name="FillColorPicker" ColorSpectrumShape="Box"
+                                                         IsAlphaEnabled="False" IsColorChannelTextInputVisible="False"
+                                                         IsHexInputVisible="True" IsColorSliderVisible="True"
+                                                         IsColorPreviewVisible="True" IsMoreButtonVisible="False" />
+                                            <Button Content="应用颜色" Click="ApplyFillCustomClick"
+                                                    Style="{StaticResource AccentButtonStyle}"
+                                                    HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button x:Name="BorderColorButton" Style="{StaticResource Tool}"
+                                ToolTipService.ToolTip="边框颜色" AutomationProperties.Name="边框颜色">
+                            <Grid Width="20" Height="20">
+                                <Border x:Name="BorderSwatch" CornerRadius="6" Background="Transparent"
+                                        BorderBrush="#2669BC" BorderThickness="2.5" />
+                                <Line x:Name="BorderSlash" Visibility="Collapsed" X1="3" Y1="17" X2="17" Y2="3"
+                                      Stroke="#C83E32" StrokeThickness="1.8" />
+                            </Grid>
+                            <Button.Flyout>
+                                <Flyout x:Name="BorderFlyout" Placement="Bottom" Opening="BorderFlyoutOpening">
+                                    <StackPanel Spacing="10" Width="216">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Text="边框颜色" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <Button Content="无边框" Click="TransparentBorderClick"
+                                                    Style="{StaticResource SubtleButtonStyle}" Height="28" Padding="8,0"
+                                                    CornerRadius="6" FontSize="12" Grid.Column="1" />
+                                        </Grid>
+                                        <Grid x:Name="BorderPresetGrid"
+                                              ColumnDefinitions="*,*,*,*,*,*" RowDefinitions="Auto,Auto"
+                                              ColumnSpacing="6" RowSpacing="6" />
+                                        <TextBlock x:Name="RecentBorderLabel" Text="最近使用" FontSize="12"
+                                                   Foreground="{StaticResource InkSecondaryBrush}" Visibility="Collapsed" />
+                                        <StackPanel x:Name="RecentBorderPanel" Orientation="Horizontal" Spacing="6"
+                                                    Visibility="Collapsed" />
+                                        <Rectangle Height="1" Fill="{StaticResource CardBorderBrush}" />
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="边框粗细" FontSize="12"
+                                                       Foreground="{StaticResource InkSecondaryBrush}" />
+                                            <Grid x:Name="BorderWidthGrid" ColumnDefinitions="*,*,*,*" ColumnSpacing="4">
+                                                <Button Tag="1" Click="BorderWidthClick" Content="1px"
+                                                        HorizontalAlignment="Stretch" Height="28" Padding="0"
+                                                        FontSize="12" CornerRadius="6"
+                                                        Style="{StaticResource SubtleButtonStyle}" />
+                                                <Button Grid.Column="1" Tag="2" Click="BorderWidthClick" Content="2px"
+                                                        HorizontalAlignment="Stretch" Height="28" Padding="0"
+                                                        FontSize="12" CornerRadius="6"
+                                                        Style="{StaticResource SubtleButtonStyle}" />
+                                                <Button Grid.Column="2" Tag="3" Click="BorderWidthClick" Content="3px"
+                                                        HorizontalAlignment="Stretch" Height="28" Padding="0"
+                                                        FontSize="12" CornerRadius="6"
+                                                        Style="{StaticResource SubtleButtonStyle}" />
+                                                <Button Grid.Column="3" Tag="4.5" Click="BorderWidthClick" Content="4.5px"
+                                                        HorizontalAlignment="Stretch" Height="28" Padding="0"
+                                                        FontSize="12" CornerRadius="6"
+                                                        Style="{StaticResource SubtleButtonStyle}" />
+                                            </Grid>
+                                        </StackPanel>
+                                        <Rectangle Height="1" Fill="{StaticResource CardBorderBrush}" />
+                                        <Button Content="自定义颜色..." Click="ToggleBorderCustomClick"
+                                                HorizontalAlignment="Stretch" Style="{StaticResource SubtleButtonStyle}"
+                                                Height="32" CornerRadius="8" />
+                                        <StackPanel x:Name="BorderCustomPanel" Visibility="Collapsed" Spacing="8">
+                                            <ColorPicker x:Name="BorderColorPicker" ColorSpectrumShape="Box"
+                                                         IsAlphaEnabled="False" IsColorChannelTextInputVisible="False"
+                                                         IsHexInputVisible="True" IsColorSliderVisible="True"
+                                                         IsColorPreviewVisible="True" IsMoreButtonVisible="False" />
+                                            <Button Content="应用颜色" Click="ApplyBorderCustomClick"
+                                                    Style="{StaticResource AccentButtonStyle}"
+                                                    HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Rectangle x:Name="FillDivider" Width="1" Height="18"
+                                   Fill="{StaticResource CardBorderBrush}" Margin="3,0" />
+                        <Button x:Name="TextColorButton" Style="{StaticResource Tool}"
+                                ToolTipService.ToolTip="文字颜色" AutomationProperties.Name="文字颜色">
+                            <StackPanel Spacing="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="A" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                           Margin="0,-2,0,0" />
+                                <Border x:Name="TextSwatch" Width="18" Height="4" CornerRadius="2"
+                                        Background="#252634" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <Flyout x:Name="TextColorFlyout" Placement="Bottom" Opening="TextColorFlyoutOpening">
+                                    <StackPanel Spacing="10" Width="216">
+                                        <TextBlock Text="文字颜色" FontWeight="SemiBold" />
+                                        <Grid x:Name="TextPresetGrid"
+                                              ColumnDefinitions="*,*,*,*,*,*" RowDefinitions="Auto,Auto"
+                                              ColumnSpacing="6" RowSpacing="6" />
+                                        <TextBlock x:Name="RecentTextLabel" Text="最近使用" FontSize="12"
+                                                   Foreground="{StaticResource InkSecondaryBrush}" Visibility="Collapsed" />
+                                        <StackPanel x:Name="RecentTextPanel" Orientation="Horizontal" Spacing="6"
+                                                    Visibility="Collapsed" />
+                                        <Rectangle Height="1" Fill="{StaticResource CardBorderBrush}" />
+                                        <Button Content="自定义颜色..." Click="ToggleTextCustomClick"
+                                                HorizontalAlignment="Stretch" Style="{StaticResource SubtleButtonStyle}"
+                                                Height="32" CornerRadius="8" />
+                                        <StackPanel x:Name="TextCustomPanel" Visibility="Collapsed" Spacing="8">
+                                            <ColorPicker x:Name="TextColorPicker" ColorSpectrumShape="Box"
+                                                         IsAlphaEnabled="False" IsColorChannelTextInputVisible="False"
+                                                         IsHexInputVisible="True" IsColorSliderVisible="True"
+                                                         IsColorPreviewVisible="True" IsMoreButtonVisible="False" />
+                                            <Button Content="应用颜色" Click="ApplyTextCustomClick"
+                                                    Style="{StaticResource AccentButtonStyle}"
+                                                    HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Rectangle Width="1" Height="18" Fill="{StaticResource CardBorderBrush}" Margin="3,0" />
+                        <Button Style="{StaticResource SubtleButtonStyle}" Height="36" Padding="10,0" CornerRadius="8"
+                                ToolTipService.ToolTip="字体" AutomationProperties.Name="字体">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock x:Name="FontFamilyLabel" Text="默认" FontSize="13" />
+                                <FontIcon Glyph="&#xE70D;" FontSize="10" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <Flyout x:Name="FontFamilyFlyout" Placement="Bottom">
+                                    <StackPanel x:Name="FontFamilyList" Spacing="2" Width="156" />
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button Style="{StaticResource SubtleButtonStyle}" Height="36" Padding="10,0" CornerRadius="8"
+                                ToolTipService.ToolTip="字号" AutomationProperties.Name="字号">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <TextBlock x:Name="FontSizeLabel" Text="16" FontSize="13" />
+                                <FontIcon Glyph="&#xE70D;" FontSize="10" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <Flyout x:Name="FontSizeFlyout" Placement="Bottom" Opening="FontSizeFlyoutOpening">
+                                    <StackPanel Spacing="10" Width="220">
+                                        <TextBlock Text="字号" FontWeight="SemiBold" />
+                                        <Grid x:Name="FontSizeGrid"
+                                              ColumnDefinitions="*,*,*,*,*" RowDefinitions="Auto,Auto"
+                                              ColumnSpacing="4" RowSpacing="4" />
+                                        <Rectangle Height="1" Fill="{StaticResource CardBorderBrush}" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <NumberBox x:Name="CustomFontSizeBox" Value="16" Minimum="10" Maximum="96"
+                                                       SmallChange="2" SpinButtonPlacementMode="Inline" />
+                                            <Button Grid.Column="1" Content="应用" Click="ApplyCustomFontSizeClick"
+                                                    Height="32" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button x:Name="BoldButton" Style="{StaticResource Tool}" Click="BoldClick"
+                                ToolTipService.ToolTip="加粗" AutomationProperties.Name="加粗">
+                            <TextBlock Text="B" FontSize="15" FontWeight="Bold" />
+                        </Button>
+                        <Rectangle Width="1" Height="18" Fill="{StaticResource CardBorderBrush}" Margin="3,0" />
+                        <Button x:Name="AlignLeftButton" Style="{StaticResource Tool}" Tag="Left" Click="TextAlignClick"
+                                ToolTipService.ToolTip="文字左对齐" AutomationProperties.Name="文字左对齐">
+                            <FontIcon Glyph="&#xE8E4;" FontSize="15" />
+                        </Button>
+                        <Button x:Name="AlignCenterButton" Style="{StaticResource Tool}" Tag="Center" Click="TextAlignClick"
+                                ToolTipService.ToolTip="文字居中" AutomationProperties.Name="文字居中">
+                            <FontIcon Glyph="&#xE8E3;" FontSize="15" />
+                        </Button>
+                        <Button x:Name="AlignRightButton" Style="{StaticResource Tool}" Tag="Right" Click="TextAlignClick"
+                                ToolTipService.ToolTip="文字右对齐" AutomationProperties.Name="文字右对齐">
+                            <FontIcon Glyph="&#xE8E2;" FontSize="15" />
+                        </Button>
+                        <Rectangle Width="1" Height="18" Fill="{StaticResource CardBorderBrush}" Margin="3,0" />
+                        <Button x:Name="VAlignTopButton" Style="{StaticResource Tool}" Tag="Top" Click="TextVAlignClick"
+                                ToolTipService.ToolTip="文字顶部对齐" AutomationProperties.Name="文字顶部对齐">
+                            <Path Width="16" Height="16" StrokeThickness="1.6" Stroke="{StaticResource InkPrimaryBrush}"
+                                  Data="M2,2 H14 M3,6 H13 M5,10 H11" />
+                        </Button>
+                        <Button x:Name="VAlignCenterButton" Style="{StaticResource Tool}" Tag="Center" Click="TextVAlignClick"
+                                ToolTipService.ToolTip="文字垂直居中" AutomationProperties.Name="文字垂直居中">
+                            <Path Width="16" Height="16" StrokeThickness="1.6" Stroke="{StaticResource InkPrimaryBrush}"
+                                  Data="M3,5 H13 M2,8 H14 M5,11 H11" />
+                        </Button>
+                        <Button x:Name="VAlignBottomButton" Style="{StaticResource Tool}" Tag="Bottom" Click="TextVAlignClick"
+                                ToolTipService.ToolTip="文字底部对齐" AutomationProperties.Name="文字底部对齐">
+                            <Path Width="16" Height="16" StrokeThickness="1.6" Stroke="{StaticResource InkPrimaryBrush}"
+                                  Data="M5,6 H11 M3,10 H13 M2,14 H14" />
+                        </Button>
+                        <Rectangle Width="1" Height="18" Fill="{StaticResource CardBorderBrush}" Margin="3,0" />
+                        <Button Style="{StaticResource Tool}" ToolTipService.ToolTip="图层顺序"
+                                AutomationProperties.Name="图层顺序">
+                            <FontIcon Glyph="&#xE81E;" FontSize="15" />
+                            <Button.Flyout>
+                                <Flyout x:Name="LayerFlyout" Placement="Bottom">
+                                    <StackPanel Spacing="2" Width="168">
+                                        <Button Tag="Front" Click="LayerClick" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left" Style="{StaticResource SubtleButtonStyle}"
+                                                Height="34" CornerRadius="8">
+                                            <Grid ColumnDefinitions="*,Auto" Width="144">
+                                                <TextBlock Text="置于顶层" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="Ctrl+Shift+]" FontSize="11"
+                                                           Foreground="{StaticResource InkSecondaryBrush}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                        <Button Tag="Forward" Click="LayerClick" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left" Style="{StaticResource SubtleButtonStyle}"
+                                                Height="34" CornerRadius="8">
+                                            <Grid ColumnDefinitions="*,Auto" Width="144">
+                                                <TextBlock Text="上移一层" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="Ctrl+]" FontSize="11"
+                                                           Foreground="{StaticResource InkSecondaryBrush}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                        <Button Tag="Backward" Click="LayerClick" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left" Style="{StaticResource SubtleButtonStyle}"
+                                                Height="34" CornerRadius="8">
+                                            <Grid ColumnDefinitions="*,Auto" Width="144">
+                                                <TextBlock Text="下移一层" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="Ctrl+[" FontSize="11"
+                                                           Foreground="{StaticResource InkSecondaryBrush}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                        <Button Tag="Back" Click="LayerClick" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left" Style="{StaticResource SubtleButtonStyle}"
+                                                Height="34" CornerRadius="8">
+                                            <Grid ColumnDefinitions="*,Auto" Width="144">
+                                                <TextBlock Text="置于底层" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="Ctrl+Shift+[" FontSize="11"
+                                                           Foreground="{StaticResource InkSecondaryBrush}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Rectangle Width="1" Height="18" Fill="{StaticResource CardBorderBrush}" Margin="3,0" />
+                        <Button x:Name="CopyStyleButton" Style="{StaticResource Tool}" Click="CopyStyleClick"
+                                ToolTipService.ToolTip="复制样式（宽高、颜色、字体）(Ctrl+Shift+C)"
+                                AutomationProperties.Name="复制样式">
+                            <FontIcon Glyph="&#xEF3C;" FontSize="15" />
+                        </Button>
+                        <Button x:Name="PasteStyleButton" Visibility="Collapsed" Style="{StaticResource Tool}"
+                                Click="PasteStyleClick"
+                                ToolTipService.ToolTip="粘贴样式 (Ctrl+Shift+V)"
+                                AutomationProperties.Name="粘贴样式">
+                            <FontIcon Glyph="&#xE771;" FontSize="15" />
+                        </Button>
+                        <Button x:Name="LockButton" Style="{StaticResource Tool}" Click="LockButtonClick"
+                                ToolTipService.ToolTip="锁定元素，防止误拖/误删 (Ctrl+L)"
+                                AutomationProperties.Name="锁定元素">
+                            <FontIcon Glyph="&#xE72E;" FontSize="14" />
+                        </Button>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="LockedPanel" Visibility="Collapsed" Style="{StaticResource PanelStyle}"
+                        HorizontalAlignment="Center">
+                    <Button Click="LockButtonClick" Style="{StaticResource SubtleButtonStyle}"
+                            Height="34" Padding="12,0" CornerRadius="8">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE785;" FontSize="14" Foreground="{StaticResource AccentBrush}" />
+                            <TextBlock Text="已锁定 · 点击解锁 (Ctrl+L)" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{StaticResource AccentBrush}" />
+                        </StackPanel>
+                    </Button>
+                </Border>
+                <Border x:Name="ArrangePanel" Visibility="Collapsed" Style="{StaticResource PanelStyle}"
+                        HorizontalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource Tool}" Tag="Left" Click="ArrangeClick"
+                                ToolTipService.ToolTip="左对齐" AutomationProperties.Name="左对齐">
+                            <Path Width="20" Height="20" StrokeThickness="2" Stroke="{StaticResource InkSecondaryBrush}"
+                                  Data="M2,1 V19 M6,5 H18 M6,15 H13" />
+                        </Button>
+                        <Button Style="{StaticResource Tool}" Tag="CenterX" Click="ArrangeClick"
+                                ToolTipService.ToolTip="水平居中" AutomationProperties.Name="水平居中">
+                            <Path Width="20" Height="20" StrokeThickness="2" Stroke="{StaticResource InkSecondaryBrush}"
+                                  Data="M10,1 V19 M2,5 H18 M5,15 H15" />
+                        </Button>
+                        <Button Style="{StaticResource Tool}" Tag="Right" Click="ArrangeClick"
+                                ToolTipService.ToolTip="右对齐" AutomationProperties.Name="右对齐">
+                            <Path Width="20" Height="20" StrokeThickness="2" Stroke="{StaticResource InkSecondaryBrush}"
+                                  Data="M18,1 V19 M2,5 H14 M7,15 H14" />
+                        </Button>
+                        <Rectangle Width="1" Height="18" Fill="{StaticResource CardBorderBrush}" Margin="3,0" />
+                        <Button Style="{StaticResource Tool}" Tag="Top" Click="ArrangeClick"
+                                ToolTipService.ToolTip="顶部对齐" AutomationProperties.Name="顶部对齐">
+                            <Path Width="20" Height="20" StrokeThickness="2" Stroke="{StaticResource InkSecondaryBrush}"
+                                  Data="M1,2 H19 M5,6 V18 M15,6 V13" />
+                        </Button>
+                        <Button Style="{StaticResource Tool}" Tag="CenterY" Click="ArrangeClick"
+                                ToolTipService.ToolTip="垂直居中" AutomationProperties.Name="垂直居中">
+                            <Path Width="20" Height="20" StrokeThickness="2" Stroke="{StaticResource InkSecondaryBrush}"
+                                  Data="M1,10 H19 M5,2 V18 M15,5 V15" />
+                        </Button>
+                        <Button Style="{StaticResource Tool}" Tag="Bottom" Click="ArrangeClick"
+                                ToolTipService.ToolTip="底部对齐" AutomationProperties.Name="底部对齐">
+                            <Path Width="20" Height="20" StrokeThickness="2" Stroke="{StaticResource InkSecondaryBrush}"
+                                  Data="M1,18 H19 M5,2 V14 M15,7 V14" />
+                        </Button>
+                        <Rectangle Width="1" Height="18" Fill="{StaticResource CardBorderBrush}" Margin="3,0" />
+                        <Button Style="{StaticResource SubtleButtonStyle}" Height="36" CornerRadius="8">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="间距" />
+                                <FontIcon Glyph="&#xE70D;" FontSize="11" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <Flyout x:Name="SpacingFlyout" Placement="Bottom">
+                                    <StackPanel Spacing="10" Width="244">
+                                        <TextBlock Text="均匀分布" FontWeight="SemiBold" />
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                            <Button x:Name="EvenX" Tag="EvenX" Click="ArrangeClick"
+                                                    HorizontalAlignment="Stretch" Content="水平等间距" />
+                                            <Button x:Name="EvenY" Grid.Column="1" Tag="EvenY" Click="ArrangeClick"
+                                                    HorizontalAlignment="Stretch" Content="垂直等间距" />
+                                        </Grid>
+                                        <TextBlock x:Name="SpacingTip" Text="均匀分布需选中至少 3 个元素" FontSize="12"
+                                                   Foreground="{StaticResource InkSecondaryBrush}" />
+                                        <Rectangle Height="1" Fill="{StaticResource CardBorderBrush}" Margin="0,2" />
+                                        <NumberBox x:Name="GapInput" Header="自定义间距（画布单位）" Value="24"
+                                                   Minimum="0" Maximum="1000000" SmallChange="4" SpinButtonPlacementMode="Inline" />
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                            <Button Tag="GapX" Click="ArrangeClick" Content="应用到水平"
+                                                    HorizontalAlignment="Stretch" />
+                                            <Button Grid.Column="1" Tag="GapY" Click="ArrangeClick" Content="应用到垂直"
+                                                    HorizontalAlignment="Stretch" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="ArrowPanel" Visibility="Collapsed" Style="{StaticResource PanelStyle}"
+                        HorizontalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button Style="{StaticResource Tool}" ToolTipService.ToolTip="连线颜色"
+                                AutomationProperties.Name="连线颜色">
+                            <Border x:Name="ArrowSwatch" Width="20" Height="20" CornerRadius="6"
+                                    BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1.5" />
+                            <Button.Flyout>
+                                <Flyout x:Name="ArrowColorFlyout" Placement="Bottom" Opening="ArrowColorFlyoutOpening">
+                                    <StackPanel Spacing="10" Width="216">
+                                        <TextBlock Text="连线颜色" FontWeight="SemiBold" />
+                                        <Grid x:Name="ArrowPresetGrid"
+                                              ColumnDefinitions="*,*,*,*,*,*" RowDefinitions="Auto,Auto"
+                                              ColumnSpacing="6" RowSpacing="6" />
+                                        <TextBlock x:Name="RecentArrowLabel" Text="最近使用" FontSize="12"
+                                                   Foreground="{StaticResource InkSecondaryBrush}" Visibility="Collapsed" />
+                                        <StackPanel x:Name="RecentArrowPanel" Orientation="Horizontal" Spacing="6"
+                                                    Visibility="Collapsed" />
+                                        <Rectangle Height="1" Fill="{StaticResource CardBorderBrush}" />
+                                        <Button Content="自定义颜色..." Click="ToggleArrowCustomClick"
+                                                HorizontalAlignment="Stretch" Style="{StaticResource SubtleButtonStyle}"
+                                                Height="32" CornerRadius="8" />
+                                        <StackPanel x:Name="ArrowCustomPanel" Visibility="Collapsed" Spacing="8">
+                                            <ColorPicker x:Name="ArrowColorPicker" ColorSpectrumShape="Box"
+                                                         IsAlphaEnabled="False" IsColorChannelTextInputVisible="False"
+                                                         IsHexInputVisible="True" IsColorSliderVisible="True"
+                                                         IsColorPreviewVisible="True" IsMoreButtonVisible="False" />
+                                            <Button Content="应用颜色" Click="ApplyArrowCustomClick"
+                                                    Style="{StaticResource AccentButtonStyle}"
+                                                    HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Rectangle Width="1" Height="18" Fill="{StaticResource CardBorderBrush}" Margin="3,0" />
+                        <Button Style="{StaticResource SubtleButtonStyle}" Height="36" Padding="10,0" CornerRadius="8"
+                                ToolTipService.ToolTip="线条粗细" AutomationProperties.Name="线条粗细">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <TextBlock x:Name="ArrowWidthLabel" Text="常规" FontSize="13" />
+                                <FontIcon Glyph="&#xE70D;" FontSize="10" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <Flyout x:Name="ArrowWidthFlyout" Placement="Bottom">
+                                    <StackPanel Spacing="2" Width="124">
+                                        <Button Tag="1.5" Click="ArrowWidthClick" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left" Style="{StaticResource SubtleButtonStyle}"
+                                                Height="32" CornerRadius="8" Content="细 (1.5px)" />
+                                        <Button Tag="2" Click="ArrowWidthClick" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left" Style="{StaticResource SubtleButtonStyle}"
+                                                Height="32" CornerRadius="8" Content="常规 (2px)" />
+                                        <Button Tag="3" Click="ArrowWidthClick" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left" Style="{StaticResource SubtleButtonStyle}"
+                                                Height="32" CornerRadius="8" Content="粗 (3px)" />
+                                        <Button Tag="4.5" Click="ArrowWidthClick" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left" Style="{StaticResource SubtleButtonStyle}"
+                                                Height="32" CornerRadius="8" Content="特粗 (4.5px)" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button x:Name="ArrowDashedButton" Style="{StaticResource Tool}" Click="ArrowDashedClick"
+                                ToolTipService.ToolTip="虚线样式" AutomationProperties.Name="虚线样式">
+                            <Path Width="18" Height="18" StrokeThickness="2" Stroke="{StaticResource InkPrimaryBrush}"
+                                  StrokeDashArray="3,2" Data="M1,9 H17" />
+                        </Button>
+                        <Button x:Name="ArrowBidirButton" Style="{StaticResource Tool}" Click="ArrowBidirClick"
+                                ToolTipService.ToolTip="双向箭头" AutomationProperties.Name="双向箭头">
+                            <Path Width="18" Height="18" StrokeThickness="1.8" Stroke="{StaticResource InkPrimaryBrush}"
+                                  Data="M2,9 H16 M5,5 L2,9 L5,13 M13,5 L16,9 L13,13" />
+                        </Button>
+                        <Button x:Name="ArrowAnimatedButton" Style="{StaticResource Tool}" Click="ArrowAnimatedClick"
+                                ToolTipService.ToolTip="流动动画" AutomationProperties.Name="流动动画">
+                            <FontIcon Glyph="&#xE768;" FontSize="14" />
+                        </Button>
+                        <Rectangle Width="1" Height="18" Fill="{StaticResource CardBorderBrush}" Margin="3,0" />
+                        <Button x:Name="ArrowLabelButton" Style="{StaticResource SubtleButtonStyle}" Height="36"
+                                Padding="10,0" CornerRadius="8" Click="ArrowLabelClick"
+                                ToolTipService.ToolTip="编辑连线文字 (F2)" AutomationProperties.Name="编辑连线文字">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <FontIcon Glyph="&#xE70F;" FontSize="13" />
+                                <TextBlock Text="标签" FontSize="13" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <Border x:Name="HintPanel" Style="{StaticResource PanelStyle}" Margin="0,14,0,0"
+                    VerticalAlignment="Top" HorizontalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock x:Name="Hint" Margin="8,2" FontSize="13" Foreground="#6147BC" />
+            </Border>
+            <Border Style="{StaticResource PanelStyle}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                    Margin="14" Padding="3" CornerRadius="9">
+                <StackPanel Orientation="Horizontal" Spacing="1">
+                    <Button Style="{StaticResource Tool}" Width="28" Height="26" CornerRadius="6"
+                            Tag="Minus" Click="CommandClick" Content="−" FontSize="15" />
+                    <Button x:Name="ZoomLabel" Style="{StaticResource Tool}" Width="48" Height="26" CornerRadius="6"
+                            FontSize="12" Tag="Reset" Click="CommandClick" ToolTipService.ToolTip="恢复 100%" />
+                    <Button Style="{StaticResource Tool}" Width="28" Height="26" CornerRadius="6"
+                            Tag="Plus" Click="CommandClick" Content="+" FontSize="15" />
+                    <Button Style="{StaticResource Tool}" Width="28" Height="26" CornerRadius="6"
+                            Tag="Fit" Click="CommandClick" ToolTipService.ToolTip="显示全部 (F)">
+                        <FontIcon Glyph="&#xE740;" FontSize="12" />
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
