@@ -308,7 +308,7 @@ public sealed class McpServer
         for (var idx = 0; idx < images.Count; idx++)
         {
             var img = images[idx];
-            imageMeta.Add(new JsonObject
+            imageMeta.Add((JsonNode)new JsonObject
             {
                 ["index"] = idx,
                 ["mime_type"] = img.MimeType,
@@ -317,16 +317,15 @@ public sealed class McpServer
         }
         json["images"] = imageMeta;
 
-        var content = new JsonArray
-        {
-            new JsonObject { ["type"] = "text", ["text"] = json.ToJsonString(Pretty) }
-        };
+        var content = new JsonArray(
+            (JsonNode)new JsonObject { ["type"] = "text", ["text"] = json.ToJsonString(Pretty) }
+        );
 
         if (includeImages)
         {
             foreach (var img in images)
             {
-                content.Add(new JsonObject
+                content.Add((JsonNode)new JsonObject
                 {
                     ["type"] = "image",
                     ["data"] = Convert.ToBase64String(img.Bytes),
@@ -374,7 +373,7 @@ public sealed class McpServer
                    .ToList();
 
         var items = new JsonArray();
-        foreach (var i in all.Take(limit)) items.Add(TodoToJson(i));
+        foreach (var i in all.Take(limit)) items.Add((JsonNode)TodoToJson(i));
         return new JsonObject { ["total"] = all.Count, ["returned"] = items.Count, ["items"] = items };
     }
 

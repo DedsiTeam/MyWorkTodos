@@ -10,7 +10,7 @@ using Windows.Storage.Streams;
 namespace MyWorkTodos;
 
 /// <summary>图文编辑对话框：标题 + 富文本正文（加粗/斜体/列表/图片）+ 优先级 + 截止日期。</summary>
-public sealed class TodoEditorDialog : ContentDialog
+public sealed partial class TodoEditorDialog : ContentDialog
 {
     private const uint MaxImagePixelWidth = 1280;   // 插入图片时压缩到的最大像素宽度（控制文件体积）
     private const double MaxImageDisplayWidth = 520; // 编辑器中图片的最大显示宽度

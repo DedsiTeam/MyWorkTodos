@@ -34,8 +34,8 @@ if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Get-ChildItem $distRoot -Filter 'MyWorkTodos-Setup-*.exe' -File -ErrorAction SilentlyContinue | Remove-Item -Force
 New-Item -ItemType Directory -Force $distRoot | Out-Null
 
-Step '编译并发布（Release / win-x64 / 自包含，目标机器无需安装 .NET 或 Windows App SDK）'
-& dotnet publish src\MyWorkTodos.App\MyWorkTodos.App.csproj -c Release -r win-x64 --self-contained true -nologo -o $outDir
+Step '编译并发布（Release / win-x64 / NativeAOT 原生编译 / 自包含，目标机器无需安装 .NET 或 Windows App SDK）'
+& dotnet publish src\MyWorkTodos.App\MyWorkTodos.App.csproj -c Release -r win-x64 --self-contained true -p:PublishAot=true -nologo -o $outDir
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish 失败（退出码 $LASTEXITCODE）" }
 
 # 只保留中文 / 英文的界面资源，删除其余语言文件夹以减小体积

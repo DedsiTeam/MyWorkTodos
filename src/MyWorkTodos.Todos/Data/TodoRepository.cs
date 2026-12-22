@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
 using static MyWorkTodos.AppDatabase;
 
@@ -81,7 +82,7 @@ public sealed class TodoRepository
 
         try
         {
-            var legacy = JsonSerializer.Deserialize<List<LegacyTodo>>(File.ReadAllText(LegacyJsonPath)) ?? new();
+            var legacy = JsonSerializer.Deserialize(File.ReadAllText(LegacyJsonPath), LegacyTodoJson.Default.ListLegacyTodo) ?? new();
 
             lock (Gate)
             {
@@ -114,7 +115,7 @@ public sealed class TodoRepository
         }
     }
 
-    private sealed class LegacyTodo
+    internal sealed class LegacyTodo
     {
         public string? Title { get; set; }
         public bool IsDone { get; set; }
@@ -286,3 +287,6 @@ public sealed class TodoRepository
         CompletedAt = r.IsDBNull(9) ? null : DateTime.Parse(r.GetString(9), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
     };
 }
+
+[JsonSerializable(typeof(List<TodoRepository.LegacyTodo>))]
+internal partial class LegacyTodoJson : JsonSerializerContext { }

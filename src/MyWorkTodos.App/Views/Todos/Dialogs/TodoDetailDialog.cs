@@ -7,7 +7,7 @@ using Windows.ApplicationModel.DataTransfer;
 namespace MyWorkTodos;
 
 /// <summary>只读详情对话框：展示事项的全部字段和完整富文本正文。</summary>
-public sealed class TodoDetailDialog : ContentDialog
+public sealed partial class TodoDetailDialog : ContentDialog
 {
     private const double DialogWidth = 540;
 
