@@ -266,7 +266,7 @@
                                           Loaded="OnGroupListLoaded">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <ItemsWrapGrid Orientation="Horizontal" ItemHeight="186" ItemWidth="440" />
+                                        <ItemsWrapGrid Orientation="Horizontal" ItemHeight="200" ItemWidth="440" />
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemContainerStyle>
@@ -296,14 +296,11 @@
                                                         <RowDefinition Height="Auto" />
                                                     </Grid.RowDefinitions>
 
-                                                    <!-- 第一行：完成按钮 · 标题 · 详情 · 编辑 · 删除 -->
+                                                    <!-- 第一行：完成按钮 · 标题 -->
                                                     <Grid Grid.Row="0" ColumnSpacing="6">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="Auto" />
                                                             <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
 
                                                         <ToggleButton Grid.Column="0"
@@ -321,32 +318,6 @@
                                                                    VerticalAlignment="Center"
                                                                    TextTrimming="CharacterEllipsis"
                                                                    TextDecorations="{x:Bind local:Converters.DoneDecorations(IsDone), Mode=OneWay}" />
-
-                                                        <Button Grid.Column="2" Click="OnDetailClick" DoubleTapped="OnSuppressDoubleTap"
-                                                                Padding="6" CornerRadius="6" VerticalAlignment="Center"
-                                                                Background="Transparent" BorderThickness="0"
-                                                                AutomationProperties.Name="详情"
-                                                                ToolTipService.ToolTip="详情">
-                                                            <FontIcon Glyph="&#xE946;" FontSize="13"
-                                                                      Foreground="{StaticResource InkMutedBrush}" />
-                                                        </Button>
-
-                                                        <Button Grid.Column="3" Click="OnEditClick"
-                                                                Padding="6" CornerRadius="6" VerticalAlignment="Center"
-                                                                Background="Transparent" BorderThickness="0"
-                                                                Visibility="{x:Bind local:Converters.EditVisibility(IsDone), Mode=OneWay}"
-                                                                ToolTipService.ToolTip="编辑">
-                                                            <FontIcon Glyph="&#xE70F;" FontSize="13"
-                                                                      Foreground="{StaticResource InkMutedBrush}" />
-                                                        </Button>
-
-                                                        <Button Grid.Column="4" Click="OnDeleteClick"
-                                                                Padding="6" CornerRadius="6" VerticalAlignment="Center"
-                                                                Background="Transparent" BorderThickness="0"
-                                                                ToolTipService.ToolTip="删除">
-                                                            <FontIcon Glyph="&#xE74D;" FontSize="13"
-                                                                      Foreground="{StaticResource InkMutedBrush}" />
-                                                        </Button>
                                                     </Grid>
 
                                                     <!-- 第二行：正文摘要 + 首张图片缩略图 -->
@@ -374,76 +345,112 @@
                                                         </Border>
                                                     </Grid>
 
-                                                    <!-- 第三行：结构化底栏（优先级 · 已完成 · 截止日期 · 创建时间 · ID） -->
-                                                    <Border Grid.Row="2" BorderThickness="0,1,0,0"
-                                                            BorderBrush="{StaticResource CardFooterDividerBrush}"
-                                                            Padding="0,9,0,0">
-                                                        <Grid ColumnSpacing="8">
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="Auto" />
-                                                                <ColumnDefinition Width="*" MinWidth="0" />
-                                                            </Grid.ColumnDefinitions>
+                                                    <!-- 第三行：结构化底栏（分三行：1 优先级·状态 | 创建时间 / 2 操作按钮 / 3 ID） -->
+                                                    <Border Grid.Row="2" Padding="0,8,0,0">
+                                                        <StackPanel Spacing="6">
+                                                            <!-- 1. 左：优先级 · 状态 · 截止日期  |  右：创建时间 -->
+                                                            <Grid ColumnSpacing="8">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
 
-                                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6"
-                                                                        VerticalAlignment="Center">
-                                                                <Border CornerRadius="5" Padding="7,2" VerticalAlignment="Center"
-                                                                        Background="{x:Bind local:Converters.PriorityTintBrush(Priority), Mode=OneWay}">
-                                                                    <TextBlock Text="{x:Bind local:Converters.PriorityText(Priority), Mode=OneWay}"
-                                                                               FontSize="11" FontWeight="SemiBold"
-                                                                               Foreground="{x:Bind local:Converters.PriorityBrush(Priority), Mode=OneWay}" />
-                                                                </Border>
-
-                                                                <Button Click="OnStatusPillClick" DoubleTapped="OnSuppressDoubleTap"
-                                                                        Padding="7,2" MinHeight="0" MinWidth="0" CornerRadius="5"
-                                                                        BorderThickness="0" VerticalAlignment="Center"
-                                                                        Background="{x:Bind local:Converters.StatusTintBrush(Status), Mode=OneWay}"
-                                                                        ToolTipService.ToolTip="点击切换状态">
-                                                                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                                                                        <Ellipse Width="5" Height="5" VerticalAlignment="Center"
-                                                                                 Fill="{x:Bind local:Converters.StatusBrush(Status), Mode=OneWay}" />
-                                                                        <TextBlock Text="{x:Bind local:Converters.StatusText(Status), Mode=OneWay}"
+                                                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6"
+                                                                            VerticalAlignment="Center">
+                                                                    <Border CornerRadius="5" Padding="7,2" VerticalAlignment="Center"
+                                                                            Background="{x:Bind local:Converters.PriorityTintBrush(Priority), Mode=OneWay}">
+                                                                        <TextBlock Text="{x:Bind local:Converters.PriorityText(Priority), Mode=OneWay}"
                                                                                    FontSize="11" FontWeight="SemiBold"
-                                                                                   Foreground="{x:Bind local:Converters.StatusBrush(Status), Mode=OneWay}" />
-                                                                    </StackPanel>
-                                                                </Button>
+                                                                                   Foreground="{x:Bind local:Converters.PriorityBrush(Priority), Mode=OneWay}" />
+                                                                    </Border>
 
-                                                                <Border CornerRadius="5" Padding="6,2" VerticalAlignment="Center"
-                                                                        Background="{x:Bind local:Converters.DueTintBrush(DueDate, IsDone), Mode=OneWay}"
-                                                                        Visibility="{x:Bind local:Converters.DueVisibility(DueDate), Mode=OneWay}">
-                                                                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                                                        <FontIcon Glyph="&#xE787;" FontSize="11"
-                                                                                  Foreground="{x:Bind local:Converters.DueBrush(DueDate, IsDone), Mode=OneWay}" />
-                                                                        <TextBlock FontSize="11" FontWeight="SemiBold"
-                                                                                   Text="{x:Bind local:Converters.DueText(DueDate), Mode=OneWay}"
-                                                                                   Foreground="{x:Bind local:Converters.DueBrush(DueDate, IsDone), Mode=OneWay}" />
-                                                                    </StackPanel>
-                                                                </Border>
+                                                                    <Button Click="OnStatusPillClick" DoubleTapped="OnSuppressDoubleTap"
+                                                                            Padding="7,2" MinHeight="0" MinWidth="0" CornerRadius="5"
+                                                                            BorderThickness="0" VerticalAlignment="Center"
+                                                                            Background="{x:Bind local:Converters.StatusTintBrush(Status), Mode=OneWay}"
+                                                                            ToolTipService.ToolTip="点击切换状态">
+                                                                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                                                            <Ellipse Width="5" Height="5" VerticalAlignment="Center"
+                                                                                     Fill="{x:Bind local:Converters.StatusBrush(Status), Mode=OneWay}" />
+                                                                            <TextBlock Text="{x:Bind local:Converters.StatusText(Status), Mode=OneWay}"
+                                                                                       FontSize="11" FontWeight="SemiBold"
+                                                                                       Foreground="{x:Bind local:Converters.StatusBrush(Status), Mode=OneWay}" />
+                                                                        </StackPanel>
+                                                                    </Button>
 
-                                                                <TextBlock FontSize="11"
+                                                                    <Border CornerRadius="5" Padding="6,2" VerticalAlignment="Center"
+                                                                            Background="{x:Bind local:Converters.DueTintBrush(DueDate, IsDone), Mode=OneWay}"
+                                                                            Visibility="{x:Bind local:Converters.DueVisibility(DueDate), Mode=OneWay}">
+                                                                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                                            <FontIcon Glyph="&#xE787;" FontSize="11"
+                                                                                      Foreground="{x:Bind local:Converters.DueBrush(DueDate, IsDone), Mode=OneWay}" />
+                                                                            <TextBlock FontSize="11" FontWeight="SemiBold"
+                                                                                       Text="{x:Bind local:Converters.DueText(DueDate), Mode=OneWay}"
+                                                                                       Foreground="{x:Bind local:Converters.DueBrush(DueDate, IsDone), Mode=OneWay}" />
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                </StackPanel>
+
+                                                                <TextBlock Grid.Column="1" FontSize="11"
                                                                            Foreground="{StaticResource InkMutedBrush}"
                                                                            VerticalAlignment="Center"
+                                                                           HorizontalAlignment="Right"
                                                                            Text="{x:Bind local:Converters.CreatedText(CreatedAt), Mode=OneWay}"
                                                                            ToolTipService.ToolTip="创建时间" />
-                                                            </StackPanel>
+                                                            </Grid>
 
-                                                            <Grid Grid.Column="1" VerticalAlignment="Center">
+                                                            <!-- 2. 左：完整 ULID + 复制按钮  |  右：操作按钮（详情 · 编辑 · 删除） -->
+                                                            <Grid ColumnSpacing="8">
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="*" MinWidth="0" />
                                                                     <ColumnDefinition Width="Auto" />
                                                                 </Grid.ColumnDefinitions>
-                                                                <TextBlock Grid.Column="0" Text="{x:Bind Id}" FontFamily="Consolas"
-                                                                           FontSize="11" Foreground="{StaticResource InkSubtleBrush}"
-                                                                           VerticalAlignment="Center" HorizontalAlignment="Right"
-                                                                           TextTrimming="CharacterEllipsis" />
-                                                                <Button Grid.Column="1" Click="OnCopyIdClick"
-                                                                        Padding="5,3" CornerRadius="5"
-                                                                        Background="Transparent" BorderThickness="0"
-                                                                        ToolTipService.ToolTip="复制 MCP 任务提示词">
-                                                                    <FontIcon Glyph="&#xE8C8;" FontSize="11"
-                                                                              Foreground="{StaticResource InkMutedBrush}" />
-                                                                </Button>
+
+                                                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{x:Bind Id}" FontFamily="Consolas"
+                                                                               FontSize="11" Foreground="{StaticResource InkSubtleBrush}"
+                                                                               VerticalAlignment="Center"
+                                                                               TextTrimming="CharacterEllipsis" />
+                                                                    <Button Click="OnCopyIdClick"
+                                                                            Padding="5,2" MinHeight="0" MinWidth="0" CornerRadius="5"
+                                                                            Background="Transparent" BorderThickness="0"
+                                                                            ToolTipService.ToolTip="复制 MCP 任务提示词">
+                                                                        <FontIcon Glyph="&#xE8C8;" FontSize="11"
+                                                                                  Foreground="{StaticResource InkMutedBrush}" />
+                                                                    </Button>
+                                                                </StackPanel>
+
+                                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4"
+                                                                            VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                                            Margin="0,0,-5,0">
+                                                                    <Button Click="OnDetailClick" DoubleTapped="OnSuppressDoubleTap"
+                                                                            Padding="5,3" MinHeight="0" MinWidth="0" CornerRadius="5" VerticalAlignment="Center"
+                                                                            Background="Transparent" BorderThickness="0"
+                                                                            AutomationProperties.Name="详情"
+                                                                            ToolTipService.ToolTip="详情">
+                                                                        <FontIcon Glyph="&#xE946;" FontSize="13"
+                                                                                  Foreground="{StaticResource InkMutedBrush}" />
+                                                                    </Button>
+
+                                                                    <Button Click="OnEditClick" DoubleTapped="OnSuppressDoubleTap"
+                                                                            Padding="5,3" MinHeight="0" MinWidth="0" CornerRadius="5" VerticalAlignment="Center"
+                                                                            Background="Transparent" BorderThickness="0"
+                                                                            Visibility="{x:Bind local:Converters.EditVisibility(IsDone), Mode=OneWay}"
+                                                                            ToolTipService.ToolTip="编辑">
+                                                                        <FontIcon Glyph="&#xE70F;" FontSize="13"
+                                                                                  Foreground="{StaticResource InkMutedBrush}" />
+                                                                    </Button>
+
+                                                                    <Button Click="OnDeleteClick" DoubleTapped="OnSuppressDoubleTap"
+                                                                            Padding="5,3" MinHeight="0" MinWidth="0" CornerRadius="5" VerticalAlignment="Center"
+                                                                            Background="Transparent" BorderThickness="0"
+                                                                            ToolTipService.ToolTip="删除">
+                                                                        <FontIcon Glyph="&#xE74D;" FontSize="13"
+                                                                                  Foreground="{StaticResource InkMutedBrush}" />
+                                                                    </Button>
+                                                                </StackPanel>
                                                             </Grid>
-                                                        </Grid>
+                                                        </StackPanel>
                                                     </Border>
                                             </Grid>
                                         </Border>
