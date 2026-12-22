@@ -56,7 +56,11 @@ public sealed partial class CanvasEditor
         new("quadrant", "坐标轴", "泳道与矩阵", "四象限", 560, 440, "#FFFFFF", "#D8DCE8",
             "M10,2 V18 M2,10 H18 M8,4 L10,2 L12,4 M16,8 L18,10 L16,12"),
         new("matrix_2x2", "2×2 矩阵", "泳道与矩阵", "2×2 矩阵", 560, 420, "#FFFFFF", "#D8DCE8",
-            "M2,3 H18 V17 H2 Z M10,3 V17 M2,10 H18")
+            "M2,3 H18 V17 H2 Z M10,3 V17 M2,10 H18"),
+
+        // 领域驱动设计
+        new("ddd_aggregate", "聚合边界", "领域边界", "聚合边界 · OrderAggregate", 560, 490, "transparent", "#B5A3F2",
+            "M10,2 L17,6 V14 L10,18 L3,14 V6 Z M10,6 L14,8.3 V12.7 L10,15 L6,12.7 V8.3 Z")
     ];
 
     private static readonly Dictionary<string, ContainerDef> ContainerMap =

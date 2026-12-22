@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace MyWorkTodos;
 
-public enum ElementKind { Note, Text, Rectangle, Arrow, Ellipse, Diamond, Image, Todo, Container }
+public enum ElementKind { Note, Text, Rectangle, Arrow, Ellipse, Diamond, Image, Todo, Container, Ddd }
 
 public enum CanvasTextAlign { Left, Center, Right }
 

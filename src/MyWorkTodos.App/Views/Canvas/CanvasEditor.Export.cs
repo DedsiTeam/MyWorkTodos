@@ -266,6 +266,11 @@ public sealed partial class CanvasEditor
                 ExportDrawContainer(g, item, rect, fillBrush, borderPen);
                 return;
             }
+            if (item.Kind == ElementKind.Ddd)
+            {
+                ExportDrawDddCard(g, item, rect, fillBrush, borderPen);
+                return;
+            }
             if (shape)
             {
                 using var path = CanvasShapes.BuildGdiPath(shapeDef!.Key, item.X, item.Y, item.Width, item.Height);
@@ -334,6 +339,95 @@ public sealed partial class CanvasEditor
         path.AddArc(rect.X, rect.Bottom - d, d, d, 90, 90);
         path.CloseFigure();
         return path;
+    }
+
+    private void ExportDrawDddCard(Graphics g, CanvasElement item, GdiRectF rect, GdiSolidBrush? fillBrush, GdiPen? borderPen)
+    {
+        var def = ResolveDdd(item);
+        var (title, bodyLines) = ParseDddText(item.Text, def.Label);
+        var family = string.IsNullOrWhiteSpace(item.FontFamily) ? "Microsoft YaHei UI" : item.FontFamily;
+        var baseSize = (float)EffectiveFontSize(item);
+
+        if (def.IsArray)
+        {
+            var stackRect = new GdiRectF(rect.X + 5f, rect.Y + 5f, rect.Width, rect.Height);
+            using var stackPath = RoundedRectPath(stackRect, 10f);
+            using var stackFill = new GdiSolidBrush(HexToGdi(def.HeaderBgHex, GdiColor.WhiteSmoke));
+            using var stackPen = new GdiPen(HexToGdi(def.BorderHex, GdiColor.Teal), 1f);
+            g.FillPath(stackFill, stackPath);
+            g.DrawPath(stackPen, stackPath);
+        }
+
+        float cx = rect.X + 12f;
+        float cw = Math.Max(20f, rect.Width - 24f);
+        using var titleFont = new GdiFont(family, Math.Max(13f, baseSize + 1f), GdiFontStyle.Bold, GraphicsUnit.Pixel);
+        var titleMeasured = g.MeasureString(title, titleFont, (int)cw);
+        float titleH = Math.Min(titleMeasured.Height, (baseSize + 1f) * 2.6f);
+        float headerH = 8f + 20f + 5f + titleH + 8f;
+
+        using var cardPath = RoundedRectPath(rect, 10f);
+        var state = g.Save();
+        g.SetClip(cardPath, CombineMode.Intersect);
+        if (fillBrush != null) g.FillPath(fillBrush, cardPath);
+        using (var hdrBrush = new GdiSolidBrush(HexToGdi(def.HeaderBgHex, GdiColor.Lavender)))
+            g.FillRectangle(hdrBrush, rect.X, rect.Y, rect.Width, headerH);
+        using (var divPen = new GdiPen(HexToGdi(def.DividerHex, GdiColor.LightGray), 1f))
+            g.DrawLine(divPen, rect.X, rect.Y + headerH, rect.Right, rect.Y + headerH);
+        g.Restore(state);
+        if (borderPen != null) g.DrawPath(borderPen, cardPath);
+
+        float cy = rect.Y + 8f;
+        using var badgeFont = new GdiFont(family, 11f, GdiFontStyle.Bold, GraphicsUnit.Pixel);
+        string badgeLabel = $"{def.BadgeGlyph}  {def.BadgeText}";
+        var bSize = g.MeasureString(badgeLabel, badgeFont);
+        var bRect = new GdiRectF(cx, cy, Math.Min(cw, bSize.Width + 10f), 20f);
+        using (var bp = RoundedRectPath(bRect, 6f))
+        using (var bb = new GdiSolidBrush(HexToGdi(def.BadgeBgHex, GdiColor.Lavender)))
+        using (var bf = new GdiSolidBrush(HexToGdi(def.AccentHex, GdiColor.MediumPurple)))
+        using (var bfmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+        {
+            g.FillPath(bb, bp);
+            g.DrawString(badgeLabel, badgeFont, bf, bRect, bfmt);
+        }
+
+        cy += 25f;
+        using var titleBrush = new GdiSolidBrush(GdiColor.FromArgb(0x18, 0x18, 0x1B));
+        using var titleFmt = new StringFormat
+        {
+            Alignment = EffectiveTextAlign(item) switch
+            {
+                TextAlignment.Center => StringAlignment.Center,
+                TextAlignment.Right => StringAlignment.Far,
+                _ => StringAlignment.Near
+            },
+            Trimming = StringTrimming.EllipsisCharacter
+        };
+        g.DrawString(title, titleFont, titleBrush, new GdiRectF(cx, cy, cw, titleH), titleFmt);
+
+        cy = rect.Y + headerH + 8f;
+        float bodySize = Math.Max(11f, baseSize - 1.5f);
+        using var bodyFont = new GdiFont(family, bodySize, item.Bold ? GdiFontStyle.Bold : GdiFontStyle.Regular, GraphicsUnit.Pixel);
+        using var bodyBrush = new GdiSolidBrush(HexToGdi(EffectiveTextHex(item), GdiColor.FromArgb(0x25, 0x26, 0x34)));
+        using var sepPen = new GdiPen(GdiColor.FromArgb(0xEC, 0xEE, 0xF5), 1f);
+        foreach (var rawLine in bodyLines)
+        {
+            if (cy >= rect.Bottom - 8f) break;
+            var trimmed = rawLine.Trim();
+            if (trimmed is "---" or "———")
+            {
+                cy += 4f;
+                g.DrawLine(sepPen, cx, cy, rect.Right - 12f, cy);
+                cy += 5f;
+            }
+            else if (trimmed.Length > 0)
+            {
+                var lineSize = g.MeasureString(rawLine, bodyFont, (int)cw);
+                float availH = Math.Max(1f, rect.Bottom - 8f - cy);
+                float drawH = Math.Min(lineSize.Height, availH);
+                g.DrawString(rawLine, bodyFont, bodyBrush, new GdiRectF(cx, cy, cw, drawH), titleFmt);
+                cy += drawH + 2f;
+            }
+        }
     }
 
     private void ExportDrawTodoCard(Graphics g, CanvasElement item, GdiRectF rect, GdiSolidBrush? fillBrush, GdiPen? borderPen)
@@ -738,6 +832,59 @@ public sealed partial class CanvasEditor
                     </foreignObject>
                     <foreignObject x="{F(nx)}" y="{F(ny)}" width="{F(nw)}" height="{F(nh)}">
                       <div xmlns="http://www.w3.org/1999/xhtml" style="box-sizing:border-box;width:100%;height:100%;background:{bgCss};border:{bdCss};border-radius:{F(rad)}px;overflow:hidden;font-family:'Microsoft YaHei UI','Segoe UI',sans-serif;">{innerHtml}</div>
+                    </foreignObject>
+                    """);
+                continue;
+            }
+            if (item.Kind == ElementKind.Ddd)
+            {
+                var def = ResolveDdd(item);
+                var (dddTitle, bodyLines) = ParseDddText(item.Text, def.Label);
+                var bgCss = hasFill ? fillHex : "transparent";
+                var bdCss = hasBorder ? $"{strokeW}px solid {borderHex}" : "none";
+                var family = string.IsNullOrWhiteSpace(item.FontFamily)
+                    ? "'Microsoft YaHei UI','Segoe UI',sans-serif"
+                    : $"'{Esc(item.FontFamily)}','Microsoft YaHei UI',sans-serif";
+                var baseSize = EffectiveFontSize(item);
+                var bodySize = Math.Max(11, baseSize - 1.5);
+                var bodyWeight = item.Bold ? "700" : "400";
+                var textColor = EffectiveTextHex(item);
+                var hAlign = EffectiveTextAlign(item) switch
+                {
+                    TextAlignment.Center => "center",
+                    TextAlignment.Right => "right",
+                    _ => "left"
+                };
+                var bodySb = new StringBuilder();
+                foreach (var rawLine in bodyLines)
+                {
+                    var trimmed = rawLine.Trim();
+                    if (trimmed is "---" or "———")
+                        bodySb.Append("<div style=\"height:1px;background:#ECEEF5;margin:4px 0;\"></div>");
+                    else if (trimmed.Length > 0)
+                    {
+                        int cIdx = rawLine.IndexOf("//", StringComparison.Ordinal);
+                        string lineHtml = cIdx >= 0
+                            ? $"{Esc(rawLine[..cIdx].TrimEnd())}<span style=\"color:#7A8196;font-weight:400;\">&nbsp;&nbsp;{Esc(rawLine[cIdx..])}</span>"
+                            : Esc(rawLine);
+                        bodySb.Append($"<div style=\"font-size:{F(bodySize)}px;font-weight:{bodyWeight};color:{textColor};line-height:1.45;text-align:{hAlign};white-space:pre-wrap;word-break:break-word;\">{lineHtml}</div>");
+                    }
+                }
+                if (def.IsArray)
+                {
+                    nodesSvg.AppendLine($"<rect x=\"{F(nx + 5)}\" y=\"{F(ny + 5)}\" width=\"{F(nw)}\" height=\"{F(nh)}\" rx=\"10\" ry=\"10\" fill=\"{def.HeaderBgHex}\" stroke=\"{def.BorderHex}\" stroke-width=\"1\" opacity=\"0.72\" />");
+                }
+                nodesSvg.AppendLine($"""
+                    <foreignObject x="{F(nx)}" y="{F(ny)}" width="{F(nw)}" height="{F(nh)}">
+                      <div xmlns="http://www.w3.org/1999/xhtml" style="box-sizing:border-box;width:100%;height:100%;background:{bgCss};border:{bdCss};border-radius:10px;overflow:hidden;display:flex;flex-direction:column;font-family:{family};">
+                        <div style="background:{def.HeaderBgHex};border-bottom:1px solid {def.DividerHex};padding:8px 12px;display:flex;flex-direction:column;gap:5px;">
+                          <div><span style="display:inline-block;background:{def.BadgeBgHex};color:{def.AccentHex};font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;">{Esc(def.BadgeGlyph)}&nbsp;&nbsp;{Esc(def.BadgeText)}</span></div>
+                          <div style="font-size:{F(Math.Max(13, baseSize + 1))}px;font-weight:600;color:#18181B;text-align:{hAlign};word-break:break-word;">{Esc(dddTitle)}</div>
+                        </div>
+                        <div style="flex:1;padding:8px 12px 10px;display:flex;flex-direction:column;gap:3px;overflow:hidden;">
+                          {bodySb}
+                        </div>
+                      </div>
                     </foreignObject>
                     """);
                 continue;

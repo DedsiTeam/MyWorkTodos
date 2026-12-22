@@ -181,6 +181,20 @@
                                     Click="ToolClick"><FontIcon Glyph="&#xE70B;" FontSize="17" /></Button>
                             <Button Style="{StaticResource Tool}" Tag="Text" ToolTipService.ToolTip="文字 (T)"
                                     Click="ToolClick"><FontIcon Glyph="&#xE8D2;" FontSize="17" /></Button>
+                            <Button x:Name="DddButton" Style="{StaticResource Tool}" Tag="Ddd"
+                                    ToolTipService.ToolTip="领域驱动设计 (DDD)"
+                                    AutomationProperties.Name="领域驱动设计 (DDD)">
+                                <Path Width="18" Height="18" StrokeThickness="1.5"
+                                      Stroke="{StaticResource InkPrimaryBrush}"
+                                      Data="M9,1.5 L15.5,5.2 V12.8 L9,16.5 L2.5,12.8 V5.2 Z M9,5.5 L12.2,7.3 V10.7 L9,12.5 L5.8,10.7 V7.3 Z M9,1.5 V5.5 M15.5,12.8 L12.2,10.7 M2.5,12.8 L5.8,10.7" />
+                                <Button.Flyout>
+                                    <Flyout x:Name="DddFlyout" Placement="Right">
+                                        <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto">
+                                            <StackPanel x:Name="DddFlyoutHost" Width="264" Spacing="12" Padding="2" />
+                                        </ScrollViewer>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
                         </StackPanel>
                     </ScrollViewer>
                 </Border>

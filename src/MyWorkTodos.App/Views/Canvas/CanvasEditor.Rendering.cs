@@ -156,7 +156,7 @@ public sealed partial class CanvasEditor
                 {
                     root = CreateTodoCardVisual();
                 }
-                else if (item.Kind == ElementKind.Container)
+                else if (item.Kind == ElementKind.Container || item.Kind == ElementKind.Ddd)
                 {
                     root = new Grid();
                 }
@@ -220,6 +220,10 @@ public sealed partial class CanvasEditor
             else if (item.Kind == ElementKind.Container)
             {
                 RenderContainerVisual(container, item, borderBrush, strokeThickness);
+            }
+            else if (item.Kind == ElementKind.Ddd)
+            {
+                RenderDddCardVisual(container, item, borderBrush, strokeThickness);
             }
             else
             {

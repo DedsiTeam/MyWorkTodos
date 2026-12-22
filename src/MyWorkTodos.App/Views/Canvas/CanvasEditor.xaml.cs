@@ -38,6 +38,7 @@ public sealed partial class CanvasEditor : UserControl
         InitStyleControls();
         InitShapeDrawer();
         InitContainerMenu();
+        InitDddMenu();
         TitleLabel.Text = document.Title;
         ToolTipService.SetToolTip(TitleLabel, document.Description.Length > 0 ? document.Description : document.Title);
         _timer.Tick += (_, _) => Save();
@@ -281,22 +282,29 @@ public sealed partial class CanvasEditor : UserControl
     private async Task EditAsync(CanvasElement item, bool creating = false)
     {
         if (_editing || item.Kind == ElementKind.Image || item.Locked) return;
+        if (item.Kind == ElementKind.Ddd)
+        {
+            await EditDddAsync(item);
+            return;
+        }
         _editing = true;
         try
         {
             var isArrow = item.Kind == ElementKind.Arrow;
             var isTodo = item.Kind == ElementKind.Todo;
             var isContainer = item.Kind == ElementKind.Container;
+            var isDdd = item.Kind == ElementKind.Ddd;
             var titleBox = isTodo ? new TextBox
             {
                 Header = "待办标题", Text = item.TodoTitle ?? "", PlaceholderText = "输入标题", MaxLength = 200
             } : null;
             var text = new TextBox
             {
-                Header = isTodo ? "待办内容" : null,
+                Header = isTodo ? "待办内容" : (isDdd ? "第一行为名称，后续行为属性/方法（可用 --- 分隔）" : null),
                 Text = item.Text,
                 PlaceholderText = isArrow ? "输入连线标签文字（留空可清除）"
                     : isContainer ? "输入容器标题"
+                    : isDdd ? "名称\n+ 属性: 类型\n---\n+ 方法()"
                     : "输入内容（可在选中后于悬浮工具栏调整样式）",
                 AcceptsReturn = !isArrow && !isContainer, TextWrapping = TextWrapping.Wrap,
                 Height = (isArrow || isContainer) ? 72 : (isTodo ? 130 : 170),
@@ -315,6 +323,7 @@ public sealed partial class CanvasEditor : UserControl
                     ElementKind.Arrow => "连线标签",
                     ElementKind.Todo => "待办卡片",
                     ElementKind.Container => "容器标题",
+                    ElementKind.Ddd => $"编辑{ResolveDdd(item).Label}",
                     _ => CanvasShapes.Resolve(item).Name
                 },
                 Content = content,

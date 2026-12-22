@@ -567,8 +567,12 @@ public sealed partial class CanvasEditor
             }
 
             if (SingleEditable is { } single)
-                menu.Items.Add(Item(single.Kind == ElementKind.Arrow ? "编辑连线标签" : "编辑文字",
-                    () => _ = EditAsync(single), "\uE70F", "F2"));
+                menu.Items.Add(Item(single.Kind switch
+                {
+                    ElementKind.Arrow => "编辑连线标签",
+                    ElementKind.Ddd => "编辑字段 / 方法",
+                    _ => "编辑文字"
+                }, () => _ = EditAsync(single), "\uE70F", "F2"));
 
             var selNodes = SelectedNodes();
             bool hasNodes = selNodes.Length > 0;
