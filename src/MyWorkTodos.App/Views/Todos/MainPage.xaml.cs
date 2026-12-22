@@ -41,6 +41,22 @@ public sealed partial class MainPage : Page
     }
 
     private string CurrentFilter { get; set; } = "pending";
+    private Priority? _priorityFilter;
+
+    private void OnPriorityFilterChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (PriorityFilterBox is null || !IsLoaded) return;
+        var next = ((PriorityFilterBox.SelectedItem as ComboBoxItem)?.Tag as string) switch
+        {
+            "high" => (Priority?)Priority.High,
+            "normal" => Priority.Normal,
+            "low" => Priority.Low,
+            _ => null
+        };
+        if (_priorityFilter == next) return;
+        _priorityFilter = next;
+        RefreshList();
+    }
 
     // ---------- 响应式网格 ----------
 
@@ -557,6 +573,9 @@ public sealed partial class MainPage : Page
             _ => _items
         };
 
+        if (_priorityFilter is { } prio)
+            query = query.Where(i => i.Priority == prio);
+
         var keyword = SearchBox?.Text?.Trim();
         if (!string.IsNullOrEmpty(keyword))
         {
@@ -618,6 +637,13 @@ public sealed partial class MainPage : Page
         var empty = Groups.Count == 0;
         EmptyPanel.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         if (!empty) return;
+
+        if (_priorityFilter is not null || !string.IsNullOrWhiteSpace(SearchBox?.Text))
+        {
+            (EmptyIcon.Glyph, EmptyText.Text, EmptyHint.Text) =
+                ("\uE721", "没有符合筛选条件的事项", "试试切换状态、优先级或清空搜索关键词");
+            return;
+        }
 
         (EmptyIcon.Glyph, EmptyText.Text, EmptyHint.Text) = CurrentFilter switch
         {

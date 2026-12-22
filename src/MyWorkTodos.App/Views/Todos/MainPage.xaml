@@ -110,6 +110,7 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <!-- 分段式筛选条（带滑块动画） -->
@@ -177,8 +178,23 @@
                          FontSize="13" VerticalAlignment="Center"
                          TextChanged="OnSearchTextChanged" />
 
+                <!-- 优先级筛选下拉框 -->
+                <ComboBox x:Name="PriorityFilterBox" Grid.Column="2"
+                          Width="122" Height="36" CornerRadius="8"
+                          Background="{StaticResource SurfaceBrush}"
+                          BorderBrush="{StaticResource CardBorderBrush}"
+                          FontSize="13" VerticalAlignment="Center"
+                          SelectedIndex="0"
+                          SelectionChanged="OnPriorityFilterChanged"
+                          ToolTipService.ToolTip="按优先级筛选">
+                    <ComboBoxItem Content="全部优先级" Tag="all" />
+                    <ComboBoxItem Content="高优先级" Tag="high" />
+                    <ComboBoxItem Content="普通" Tag="normal" />
+                    <ComboBoxItem Content="低优先级" Tag="low" />
+                </ComboBox>
+
                 <!-- MCP 控制胶囊：仅本机可访问，无需授权 -->
-                <Border Grid.Column="2" VerticalAlignment="Center" Height="36"
+                <Border Grid.Column="3" VerticalAlignment="Center" Height="36"
                         Background="{StaticResource SurfaceBrush}"
                         BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1"
                         CornerRadius="8" Padding="12,0,4,0">
@@ -195,7 +211,7 @@
                 </Border>
 
                 <!-- 刷新图标按钮 -->
-                <Button Grid.Column="3" Click="OnRefreshClick" VerticalAlignment="Center"
+                <Button Grid.Column="4" Click="OnRefreshClick" VerticalAlignment="Center"
                         Width="36" Height="36" Padding="0" CornerRadius="8"
                         Background="{StaticResource SurfaceBrush}"
                         BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1"
@@ -204,7 +220,7 @@
                 </Button>
 
                 <!-- 主操作按钮 -->
-                <Button Grid.Column="4" Click="OnNewClick" Style="{StaticResource AccentButtonStyle}"
+                <Button Grid.Column="5" Click="OnNewClick" Style="{StaticResource AccentButtonStyle}"
                         VerticalAlignment="Center" Height="36" Padding="16,0" CornerRadius="8" FontWeight="SemiBold">
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <FontIcon Glyph="&#xE710;" FontSize="13" VerticalAlignment="Center" />
